@@ -1,44 +1,48 @@
-// One-time (or repeatable) seed of the mock CRM data into Firestore, so a
-// freshly connected Firebase project has something to look at instead of
-// an empty dashboard.
+// OPTIONAL: seed the mock CRM data (src/data/*.ts) into Supabase so a freshly
+// connected project has something to look at. It's fake demo data, so skip
+// this for a real CRM you'll use with clients.
 //
-// Requires a service account key:
-//   Firebase console → Project settings → Service accounts → Generate new private key
-//   GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run seed
-import { initializeApp } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
-import { activity } from '../src/data/activity'
-import { appointments } from '../src/data/appointments'
-import { customers } from '../src/data/customers'
-import { leads } from '../src/data/leads'
-import { notes } from '../src/data/notes'
-import { tasks } from '../src/data/tasks'
+//   SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... npm run seed
+//
+// The service-role key bypasses Row Level Security: never put it in .env.local
+// with a VITE_ prefix, and never commit it.
+import { createClient } from '@supabase/supabase-js'
+import { activity } from '../src/data/activity.ts'
+import { appointments } from '../src/data/appointments.ts'
+import { customers } from '../src/data/customers.ts'
+import { leads } from '../src/data/leads.ts'
+import { notes } from '../src/data/notes.ts'
+import { tasks } from '../src/data/tasks.ts'
 
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-  console.error(
-    'Set GOOGLE_APPLICATION_CREDENTIALS to a Firebase service account key JSON file before running this script.',
-  )
+const url = process.env.SUPABASE_URL
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+if (!url || !key) {
+  console.error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY before running this script.')
   process.exit(1)
 }
 
-initializeApp()
-const db = getFirestore()
+const supabase = createClient(url, key, { auth: { persistSession: false } })
 
-async function seedCollection(name: string, docs: Array<{ id: string } & Record<string, unknown>>) {
-  const batch = db.batch()
-  for (const { id, ...rest } of docs) {
-    batch.set(db.collection(name).doc(id), rest)
+// Same camelCase -> snake_case mapping as src/lib/crmCollections.ts.
+const toRow = (doc: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(doc).map(([k, v]) => [k === 'with' ? 'with_name' : k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), v]),
+  )
+
+async function seedTable(table: string, docs: object[]) {
+  const { error } = await supabase.from(table).upsert(docs.map((d) => toRow(d as Record<string, unknown>)), { onConflict: 'id' })
+  if (error) {
+    console.error(`Failed seeding "${table}": ${error.message}`)
+    process.exit(1)
   }
-  await batch.commit()
-  console.log(`Seeded ${docs.length} doc(s) into "${name}"`)
+  console.log(`Seeded ${docs.length} row(s) into "${table}"`)
 }
 
-await seedCollection('leads', leads)
-await seedCollection('customers', customers)
-await seedCollection('appointments', appointments)
-await seedCollection('tasks', tasks)
-await seedCollection('notes', notes)
-await seedCollection('activity', activity)
+await seedTable('leads', leads)
+await seedTable('customers', customers)
+await seedTable('appointments', appointments)
+await seedTable('tasks', tasks)
+await seedTable('notes', notes)
+await seedTable('activity', activity)
 
 console.log('Done.')
-process.exit(0)

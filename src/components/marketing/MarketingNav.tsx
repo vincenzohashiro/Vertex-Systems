@@ -1,19 +1,16 @@
-import { Menu, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import VertexMark from '../VertexMark'
+import CtaButton from './CtaButton'
+import { sectionNav, useGoToSection } from './navigation'
+import type { SiteTheme } from './theme'
 
-const navItems = [
-  { id: 'what-we-build', label: 'What We Build' },
-  { id: 'work', label: 'Work' },
-  { id: 'flagship', label: 'Flagship' },
-  { id: 'systems', label: 'Systems' },
-  { id: 'about', label: 'About' },
-]
+const linkClass = 'text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink'
 
-export default function MarketingNav() {
+export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteTheme; onToggleTheme: () => void }) {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
+  const goToSection = useGoToSection()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [lastPathname, setLastPathname] = useState(pathname)
@@ -30,95 +27,81 @@ export default function MarketingNav() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const goToSection = (id: string) => {
+  const go = (id: string) => {
     setMenuOpen(false)
-    if (pathname === '/') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    } else {
-      navigate('/', { state: { scrollTo: id } })
-    }
+    goToSection(id)
   }
 
   return (
     <header
-      className={`sticky top-0 z-20 border-b bg-white/80 backdrop-blur-md transition-shadow dark:bg-slate-950/80 ${
-        scrolled ? 'border-slate-200 shadow-sm dark:border-slate-800' : 'border-transparent'
+      className={`sticky top-0 z-30 border-b bg-paper/90 backdrop-blur-md transition-colors ${
+        scrolled || menuOpen ? 'border-line' : 'border-transparent'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <Link to="/" className="group flex items-center gap-2">
-          <VertexMark className="h-8 w-auto transition-transform duration-200 group-hover:scale-105" />
-          <span className="font-display text-base font-bold text-slate-900 dark:text-slate-100">Vertex Systems</span>
+      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6 sm:px-10">
+        <Link to="/" className="flex items-center gap-2.5" aria-label="Vertex Systems, home">
+          <VertexMark className="h-8 w-auto" />
+          <span className="type-wide whitespace-nowrap text-[1.05rem] font-[750] text-ink">Vertex Systems</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => goToSection(item.id)}
-              className="group relative rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-            >
+        <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
+          {sectionNav.map((item) => (
+            <button key={item.id} onClick={() => go(item.id)} className={linkClass}>
               {item.label}
-              <span className="absolute inset-x-3 -bottom-px h-0.5 origin-left scale-x-0 rounded-full bg-blue-500 transition-transform duration-200 ease-out group-hover:scale-x-100" />
             </button>
           ))}
-          <Link
-            to="/team"
-            className="group relative rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-          >
+          <Link to="/team" className={`${linkClass} ${pathname.startsWith('/team') ? 'text-ink' : ''}`}>
             Team
-            <span className="absolute inset-x-3 -bottom-px h-0.5 origin-left scale-x-0 rounded-full bg-blue-500 transition-transform duration-200 ease-out group-hover:scale-x-100" />
           </Link>
         </nav>
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => goToSection('contact')}
-            className="hidden rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-all duration-200 hover:bg-blue-500 hover:shadow-md hover:shadow-blue-600/30 active:scale-95 sm:inline-flex"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            className="rounded-[4px] p-2 text-muted transition-colors hover:bg-paper-deep hover:text-ink"
           >
-            Start a Project
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
+          <span className="hidden sm:block">
+            <CtaButton onClick={() => go('contact')} size="sm">
+              Start a project
+            </CtaButton>
+          </span>
           <button
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900 lg:hidden"
+            aria-controls="mobile-menu"
+            className="rounded-[4px] p-2 text-ink hover:bg-paper-deep lg:hidden"
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      <div
-        className={`overflow-hidden border-t border-slate-200 bg-white transition-[max-height] duration-300 ease-in-out dark:border-slate-800 dark:bg-slate-950 lg:hidden ${
-          menuOpen ? 'max-h-80' : 'max-h-0 border-t-0'
-        }`}
-      >
-        <nav className="flex flex-col gap-1 px-6 py-3">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => goToSection(item.id)}
-              className="rounded-md px-2 py-2.5 text-left text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
-            >
-              {item.label}
-            </button>
-          ))}
-          <Link
-            to="/team"
-            onClick={() => setMenuOpen(false)}
-            className="rounded-md px-2 py-2.5 text-left text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
-          >
-            Team
-          </Link>
-          <button
-            onClick={() => goToSection('contact')}
-            className="mt-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
-          >
-            Start a Project
-          </button>
+      {menuOpen && (
+        <nav id="mobile-menu" aria-label="Main" className="border-t border-line bg-paper px-6 pb-6 pt-2 sm:px-10 lg:hidden">
+          <ul>
+            {sectionNav.map((item) => (
+              <li key={item.id} className="border-b border-line">
+                <button onClick={() => go(item.id)} className="w-full py-3.5 text-left text-base font-medium text-ink">
+                  {item.label}
+                </button>
+              </li>
+            ))}
+            <li className="border-b border-line">
+              <Link to="/team" className="block py-3.5 text-base font-medium text-ink">
+                Team
+              </Link>
+            </li>
+          </ul>
+          <CtaButton onClick={() => go('contact')} className="mt-5 w-full">
+            Start a project
+          </CtaButton>
         </nav>
-      </div>
+      )}
     </header>
   )
 }

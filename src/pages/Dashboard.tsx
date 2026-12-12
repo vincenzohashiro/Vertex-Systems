@@ -6,8 +6,9 @@ import {
   useCustomers,
   useLeads,
   useTasks,
-} from '../lib/firestoreCollections'
+} from '../lib/crmCollections'
 import { Badge, Card, StatCard } from '../components/ui'
+import { useCrmPath } from '../lib/crmMode'
 
 export default function Dashboard() {
   const { data: leads } = useLeads()
@@ -15,6 +16,7 @@ export default function Dashboard() {
   const { data: appointments } = useAppointments()
   const { data: tasks } = useTasks()
   const { data: activity } = useActivity()
+  const crmPath = useCrmPath()
 
   const openLeads = leads.filter((l) => l.status !== 'Lost').length
   const pipelineValue = leads.filter((l) => l.status !== 'Lost').reduce((sum, l) => sum + l.value, 0)
@@ -36,7 +38,7 @@ export default function Dashboard() {
         <Card className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Upcoming Appointments</h2>
-            <Link to="/systems/crm/appointments" className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
+            <Link to={crmPath('/appointments')} className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
               View all
             </Link>
           </div>
@@ -59,7 +61,7 @@ export default function Dashboard() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Recent Activity</h2>
-            <Link to="/systems/crm/activity" className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
+            <Link to={crmPath('/activity')} className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
               View all
             </Link>
           </div>
@@ -79,7 +81,7 @@ export default function Dashboard() {
       <Card>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Pipeline Snapshot</h2>
-          <Link to="/systems/crm/leads" className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
+          <Link to={crmPath('/leads')} className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
             View leads
           </Link>
         </div>

@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Server,
+  ShoppingCart,
   Users,
   Workflow,
   Zap,
@@ -236,7 +237,7 @@ export const systemDemos: SystemDemoItem[] = [
     title: 'CRM System',
     description: 'Leads, customers, appointments, tasks, and reporting in one place.',
     icon: Users,
-    href: '/systems/crm',
+    href: '/demo/crm',
     status: 'Live',
     accent: 'blue',
   },
@@ -264,6 +265,14 @@ export const systemDemos: SystemDemoItem[] = [
     status: 'Preview',
     accent: 'rose',
   },
+  {
+    title: 'POS System',
+    description: 'Point of sale for staff: order taking, payment and inventory in one simple screen.',
+    icon: ShoppingCart,
+    href: '/systems/pos',
+    status: 'Preview',
+    accent: 'blue',
+  },
 ]
 
 export interface ProcessStep {
@@ -280,12 +289,198 @@ export const processSteps: ProcessStep[] = [
   { step: 'Support', description: 'Stay involved after launch as the business changes.' },
 ]
 
-export const teamRoles = ['Systems & Automation', 'Design & Marketing', 'Web Development']
+// Matches the 2 real people in teamMembers below — don't add a third role
+// here unless a third team member actually joins.
+export interface KeyStat {
+  value: string
+  label: string
+}
+
+// Shown in the Hero (compact) and again in StatBand (larger, mid-page) —
+// one source so the two spots can't drift out of sync.
+export const keyStats: KeyStat[] = [
+  { value: '3', label: 'specialists, no account managers' },
+  { value: '6+', label: 'systems shipped to production' },
+  { value: '<48h', label: 'typical first-response time' },
+]
+
+export const teamRoles = ['Systems & Automation', 'Design & Marketing']
 
 export const teamBlurb =
   'Vertex Systems is a small, technical team that designs and builds the software businesses run on. ' +
   'We work directly with each client from first conversation to launch, and stay involved after: ' +
   'no account managers, no handoffs.'
+
+// ---- Redesign (Dec 2026) ----------------------------------------------------
+
+/** The Home hero's system trace: one node per layer we build, each with real proof. */
+export interface TraceNode {
+  layer: string
+  proof: string
+}
+
+export const systemTrace: TraceNode[] = [
+  { layer: 'Sensors', proof: 'Motion and battery sensing on the Smart Power Bank' },
+  { layer: 'Firmware', proof: 'ESP32 code that decides when to cut power or call for help' },
+  { layer: 'Bluetooth', proof: 'Live status between the device and a phone, every 2 seconds' },
+  { layer: 'Mobile app', proof: 'A native Android app for control and emergency texts' },
+  { layer: 'Database', proof: 'Supabase and PostgreSQL behind our CRM and Zelvaria' },
+  { layer: 'Website', proof: 'Sites and booking flows for businesses in Denmark and the Philippines' },
+]
+
+/** "What we build": three areas, each listing only capabilities we've shipped or are shipping. */
+export interface CapabilityLayer {
+  name: string
+  summary: string
+  items: string[]
+  tools: string[]
+}
+
+export const capabilityLayers: CapabilityLayer[] = [
+  {
+    name: 'Software',
+    summary: 'What your customers and staff open and use.',
+    items: [
+      'Business websites',
+      'Booking and consultation flows',
+      'Custom web applications',
+      'Member accounts and profiles',
+      'Payment checkout',
+      'Native Android apps',
+      'Interface and UX design',
+    ],
+    tools: ['React', 'TypeScript', 'Tailwind', 'Kotlin', 'Jetpack Compose', 'WordPress', 'Figma'],
+  },
+  {
+    name: 'Systems',
+    summary: 'What runs the business behind the screen.',
+    items: [
+      'CRMs with leads, customers, tasks and reporting',
+      'Automated lead capture and follow-ups',
+      'Lead-finding and scoring pipelines',
+      'KPI and revenue dashboards',
+      'Point-of-sale: orders, payments and inventory',
+      'Workflow automation between your tools',
+      'Databases with access control',
+      'Payment processing and verification',
+      'API, webhook and third-party integrations',
+    ],
+    tools: ['Supabase', 'PostgreSQL', 'Node.js', 'Python', 'Make.com', 'Zapier', 'Monday.com', 'PayMongo', 'Stripe'],
+  },
+  {
+    name: 'Hardware',
+    summary: 'What you can hold.',
+    items: [
+      'Microcontroller firmware',
+      'Sensor integration: motion, battery and power',
+      'Power switching and battery protection',
+      'Bluetooth links between device and phone',
+      'Fall and impact detection',
+      'Small AI models that run on the device',
+      'Prototyping, part-by-part testing and wiring docs',
+    ],
+    tools: ['ESP32', 'Arduino', 'Bluetooth LE', 'I2C sensors', 'Python'],
+  },
+]
+
+/** Featured client project. The client is private: no name, no contract figures. */
+export interface DeviceFeature {
+  name: string
+  description: string
+}
+
+export interface ProjectMilestone {
+  date: string
+  title: string
+  detail: string
+  state: 'done' | 'current' | 'next'
+}
+
+export const powerBank = {
+  title: 'AI Smart Power Bank',
+  path: '/work/smart-power-bank',
+  client: 'Private client, Philippines',
+  status: 'In development',
+  delivery: 'January 2027',
+  ourPart: 'Device hardware, firmware, Android app, detection model and documentation',
+  summary:
+    'A power bank that looks after the phone it charges and the person carrying it. It stops charging at a limit you set, keeps an emergency reserve, and if it detects a fall, counts down and texts your emergency contacts with your location unless you cancel.',
+  features: [
+    {
+      name: 'Smart charging',
+      description: 'Stops charging your phone at a limit you choose (80% by default) and starts again once it drops 5% below, to protect the phone battery.',
+    },
+    {
+      name: 'Charging schedule',
+      description: 'Only powers the USB port inside a time window you set, such as 10 pm to 6 am.',
+    },
+    {
+      name: 'Emergency power reserve',
+      description: 'Holds back the last part of the pack (15% by default) so there is power left when it matters.',
+    },
+    {
+      name: 'Emergency SOS',
+      description: 'Watches for a hard impact followed by stillness, the pattern of a fall or crash. Holding the button for 3 seconds triggers it by hand.',
+    },
+    {
+      name: 'Emergency countdown',
+      description: 'Beeps and counts down (30 seconds by default) so you can cancel with the button or the app if you are fine.',
+    },
+    {
+      name: 'Location sharing',
+      description: 'If nobody cancels, the phone texts your emergency contacts with a map link to where you are.',
+    },
+    {
+      name: 'Mobile app control',
+      description: 'An Android app shows both batteries and sets the output, charge limit, reserve, schedule and contacts.',
+    },
+    {
+      name: 'AI-assisted detection',
+      description: 'A small model trained on motion recorded from the device itself, running on the ESP32, to tell a real fall from a bump.',
+    },
+  ] satisfies DeviceFeature[],
+  chain: [
+    { layer: 'Sensors', detail: 'MPU6050 motion sensor, MAX17048 battery gauge' },
+    { layer: 'Firmware', detail: 'ESP32 decides when to switch the USB output and when to raise an alarm' },
+    { layer: 'Bluetooth LE', detail: 'Status every 2 seconds, commands and events in a plain-text protocol' },
+    { layer: 'Android app', detail: 'Controls, alerts and a background service that keeps listening' },
+    { layer: 'Text message', detail: 'Emergency contacts get a map link to the phone’s location' },
+  ],
+  hardware: [
+    'ESP32 microcontroller',
+    'MPU6050 motion sensor',
+    'MAX17048 battery fuel gauge',
+    'MOSFET switch on the USB output',
+    'Buzzer, button and status light',
+    'Two 18650 cells in a power bank board',
+  ],
+  milestones: [
+    {
+      date: 'Dec 2',
+      title: 'Kickoff',
+      detail: 'Scope agreed, parts ordered, firmware v0.1, part tests and wiring docs written.',
+      state: 'done',
+    },
+    {
+      date: 'Dec 14',
+      title: 'Parts tested',
+      detail: 'Every part proven on its own on real hardware before assembly.',
+      state: 'current',
+    },
+    {
+      date: 'Jan 4',
+      title: 'Development build',
+      detail: 'Assembled circuit, Android app v1, smart charging, reserve, impact detection and countdown.',
+      state: 'next',
+    },
+    {
+      date: 'Jan 15',
+      title: 'Final delivery',
+      detail: 'Schedule, texts with location, background SOS, the detection model, enclosure and documentation.',
+      state: 'next',
+    },
+  ] satisfies ProjectMilestone[],
+}
 
 export type TeamAccent = 'blue' | 'emerald' | 'amber'
 
@@ -306,8 +501,8 @@ export const teamMembers: TeamMember[] = [
     tagline: 'Automation Specialist · Operations Specialist · Full-Stack Developer',
   },
   {
-    slug: 'jamaica-faith-betita',
-    name: 'Jamaica Faith Betita',
+    slug: 'john-peterson-delacruz',
+    name: 'John Peterson Delacruz',
     role: 'Design & Marketing',
     accent: 'emerald',
     tagline: 'Focused on making your success the priority.',

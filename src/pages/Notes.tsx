@@ -1,4 +1,4 @@
-import { useNotes } from '../lib/firestoreCollections'
+import { useNotes } from '../lib/crmCollections'
 import { Card } from '../components/ui'
 
 export default function Notes() {

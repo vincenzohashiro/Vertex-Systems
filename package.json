@@ -9,10 +9,12 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "seed": "tsx scripts/seed.ts",
+    "find-leads": "tsx scripts/prospect-finder/index.ts",
+    "find-leads:check": "tsx scripts/prospect-finder/score.check.ts",
     "emulators": "firebase emulators:start"
   },
   "dependencies": {
-    "firebase": "^12.18.0",
+    "@supabase/supabase-js": "^2.116.0",
     "lucide-react": "^1.39.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -26,7 +28,6 @@
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",
     "autoprefixer": "^10.5.4",
-    "firebase-admin": "^14.3.0",
     "firebase-tools": "^15.29.0",
     "oxlint": "^1.79.0",
     "postcss": "^8.5.26",

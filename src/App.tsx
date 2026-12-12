@@ -3,16 +3,20 @@ import Layout from './components/Layout'
 import MarketingLayout from './components/marketing/MarketingLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './lib/AuthContext'
+import { CrmModeContext, DEMO_CRM, REAL_CRM } from './lib/crmMode'
 import Home from './pages/marketing/Home'
 import ZelvariaCaseStudy from './pages/marketing/ZelvariaCaseStudy'
+import SmartPowerBankCaseStudy from './pages/marketing/SmartPowerBankCaseStudy'
 import BookingStub from './pages/systems/BookingStub'
 import OperationsStub from './pages/systems/OperationsStub'
 import AutomationStub from './pages/systems/AutomationStub'
+import PosStub from './pages/systems/PosStub'
 import TeamIndex from './pages/team/TeamIndex'
-import JamaicaBetitaProfile from './pages/team/JamaicaBetitaProfile'
+import JohnDelacruzProfile from './pages/team/JohnDelacruzProfile'
 import VincentMangaliliProfile from './pages/team/VincentMangaliliProfile'
 import Dashboard from './pages/Dashboard'
 import Leads from './pages/Leads'
+import AddLead from './pages/AddLead'
 import Customers from './pages/Customers'
 import Appointments from './pages/Appointments'
 import Tasks from './pages/Tasks'
@@ -20,6 +24,26 @@ import Notes from './pages/Notes'
 import ActivityPage from './pages/ActivityPage'
 import Reports from './pages/Reports'
 import Login from './pages/Login'
+import Register from './pages/Register'
+import Team from './pages/Team'
+
+// The CRM's pages, mounted under a base path. Team (account approval) only
+// exists in the real CRM.
+function crmPages(base: string, includeTeam: boolean) {
+  const pages = [
+    { path: '', element: <Dashboard /> },
+    { path: '/leads', element: <Leads /> },
+    { path: '/leads/new', element: <AddLead /> },
+    { path: '/customers', element: <Customers /> },
+    { path: '/appointments', element: <Appointments /> },
+    { path: '/tasks', element: <Tasks /> },
+    { path: '/notes', element: <Notes /> },
+    { path: '/activity', element: <ActivityPage /> },
+    { path: '/reports', element: <Reports /> },
+    ...(includeTeam ? [{ path: '/team', element: <Team /> }] : []),
+  ]
+  return pages.map((page) => <Route key={page.path} path={`${base}${page.path}`} element={page.element} />)
+}
 
 export default function App() {
   return (
@@ -29,26 +53,28 @@ export default function App() {
           <Route element={<MarketingLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/work/zelvaria" element={<ZelvariaCaseStudy />} />
+            <Route path="/work/smart-power-bank" element={<SmartPowerBankCaseStudy />} />
             <Route path="/systems/booking" element={<BookingStub />} />
             <Route path="/systems/operations" element={<OperationsStub />} />
             <Route path="/systems/automation" element={<AutomationStub />} />
+            <Route path="/systems/pos" element={<PosStub />} />
             <Route path="/team" element={<TeamIndex />} />
-            <Route path="/team/jamaica-faith-betita" element={<JamaicaBetitaProfile />} />
+            <Route path="/team/john-peterson-delacruz" element={<JohnDelacruzProfile />} />
+            <Route path="/team/jamaica-faith-betita" element={<Navigate to="/team/john-peterson-delacruz" replace />} />
             <Route path="/team/vincent-mangalili" element={<VincentMangaliliProfile />} />
           </Route>
 
           <Route path="/systems/crm/login" element={<Login />} />
+          <Route path="/systems/crm/register" element={<Register />} />
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
-              <Route path="/systems/crm" element={<Dashboard />} />
-              <Route path="/systems/crm/leads" element={<Leads />} />
-              <Route path="/systems/crm/customers" element={<Customers />} />
-              <Route path="/systems/crm/appointments" element={<Appointments />} />
-              <Route path="/systems/crm/tasks" element={<Tasks />} />
-              <Route path="/systems/crm/notes" element={<Notes />} />
-              <Route path="/systems/crm/activity" element={<ActivityPage />} />
-              <Route path="/systems/crm/reports" element={<Reports />} />
+            <Route element={<CrmModeContext.Provider value={REAL_CRM}><Layout /></CrmModeContext.Provider>}>
+              {crmPages('/systems/crm', true)}
             </Route>
+          </Route>
+
+          {/* Public portfolio demo: sample data only, no login, nothing saved. */}
+          <Route element={<CrmModeContext.Provider value={DEMO_CRM}><Layout /></CrmModeContext.Provider>}>
+            {crmPages('/demo/crm', false)}
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

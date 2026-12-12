@@ -1,16 +1,15 @@
 import { ArrowRight, CheckCircle2, ExternalLink, Sparkles } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { flagshipProject } from '../../data/marketing'
 import { assetPath } from '../../lib/assetPath'
+import CtaButton from './CtaButton'
+import GradientBlob from './GradientBlob'
 import Reveal from './Reveal'
+import SectionHeading from './SectionHeading'
 
 export default function FlagshipProject() {
   return (
     <section id="flagship" className="relative overflow-hidden bg-slate-950 py-24">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-gradient-to-br from-violet-600/30 via-blue-600/20 to-transparent blur-3xl"
-      />
+      <GradientBlob tone="violet" size="xl" />
       <div className="bg-grid pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_20%,black_30%,transparent_100%)]" />
 
       <div className="relative mx-auto max-w-6xl px-6">
@@ -19,14 +18,15 @@ export default function FlagshipProject() {
             <Sparkles size={12} />
             {flagshipProject.classification}
           </span>
-          <h2 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">{flagshipProject.title}</h2>
-          <p className="mt-2 max-w-xl text-sm text-slate-400">{flagshipProject.tagline}</p>
         </Reveal>
+        <SectionHeading tone="dark" description={flagshipProject.tagline} className="mt-4">
+          {flagshipProject.title}
+        </SectionHeading>
 
         <div className="mt-12 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <Reveal delay={100}>
             <div className="relative">
-              <div className="absolute -inset-4 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/10 blur-xl" />
+              <div className="absolute -inset-4 rounded-2xl bg-gradient-to-br from-violet-500/20 to-brand-500/10 blur-xl" />
               <div className="relative overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/40">
                 <div className="flex items-center gap-1.5 border-b border-white/10 bg-slate-900 px-4 py-3">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
@@ -76,22 +76,12 @@ export default function FlagshipProject() {
             </ul>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to={flagshipProject.caseStudyPath}
-                className="group inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-slate-900 shadow-lg shadow-black/20 transition-all hover:bg-slate-100"
-              >
+              <CtaButton to={flagshipProject.caseStudyPath} variant="inverse" icon={ArrowRight}>
                 Explore Case Study
-                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <a
-                href={flagshipProject.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:bg-white/5"
-              >
+              </CtaButton>
+              <CtaButton href={flagshipProject.url} variant="outline" surface="dark" icon={ExternalLink}>
                 Visit Live Site
-                <ExternalLink size={16} />
-              </a>
+              </CtaButton>
             </div>
           </Reveal>
         </div>

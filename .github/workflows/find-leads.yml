@@ -1,0 +1,61 @@
+name: Find leads
+
+# Runs the prospect finder (scripts/prospect-finder) and saves scored leads into
+# the Supabase CRM. Emails to prospects are sent by a human, not by this job.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   GOOGLE_PLACES_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#
+# This repo is public and Actions logs are world-readable, so the script prints
+# counts only in CI (CI=true): no business names, emails or scores are logged.
+# GitHub disables scheduled workflows after 60 days without repo activity;
+# re-enable under the Actions tab if that ever happens.
+
+on:
+  schedule:
+    - cron: '0 1 * * 1' # Mondays 01:00 UTC (09:00 Philippine time)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (score but do not save)'
+        type: boolean
+        default: false
+      niche:
+        description: 'Only this niche id (dental, aesthetic, hair-beauty, construction, professional, real-estate)'
+        required: false
+      city:
+        description: 'Only this city'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: find-leads
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Find and save leads
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NICHE: ${{ inputs.niche }}
+          CITY: ${{ inputs.city }}
+        run: |
+          args=()
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ -n "$NICHE" ] && args+=("--niche=$NICHE")
+          [ -n "$CITY" ] && args+=("--city=$CITY")
+          npx tsx scripts/prospect-finder/index.ts "${args[@]}"

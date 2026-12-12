@@ -7,7 +7,7 @@ import {
   Handshake,
   type LucideIcon,
 } from 'lucide-react'
-import { useActivity } from '../lib/firestoreCollections'
+import { useActivity } from '../lib/crmCollections'
 import type { ActivityType } from '../data/types'
 import { Card } from '../components/ui'
 

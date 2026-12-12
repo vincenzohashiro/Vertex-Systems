@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { isBackendConfigured, tasksApi, useTasks } from '../lib/firestoreCollections'
+import { useBackendConfigured, tasksApi, useTasks } from '../lib/crmCollections'
 import { Badge, Card } from '../components/ui'
 
 export default function Tasks() {
   const { data } = useTasks()
+  const isBackendConfigured = useBackendConfigured()
   const [tasks, setTasks] = useState(data)
 
   useEffect(() => setTasks(data), [data])

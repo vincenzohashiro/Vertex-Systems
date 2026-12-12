@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { useCustomers, useLeads } from '../lib/firestoreCollections'
+import { useCustomers, useLeads } from '../lib/crmCollections'
 import { Card, StatCard } from '../components/ui'
 import { DollarSign, TrendingUp, Users, Percent } from 'lucide-react'
 

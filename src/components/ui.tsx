@@ -14,7 +14,7 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 export type Accent = 'blue' | 'emerald' | 'amber' | 'rose'
 
 export const accentClasses: Record<Accent, string> = {
-  blue: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300',
+  blue: 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300',
   emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
   rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300',

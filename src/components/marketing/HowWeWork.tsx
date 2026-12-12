@@ -1,30 +1,25 @@
 import { processSteps } from '../../data/marketing'
-import Reveal from './Reveal'
+import { Container, SectionHeader } from './site'
 
+// A real sequence, so the steps are numbered.
 export default function HowWeWork() {
   return (
-    <section id="how-we-work" className="py-20">
-      <div className="mx-auto max-w-6xl px-6">
-        <Reveal>
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Process</p>
-          <h2 className="mt-2 font-display text-3xl font-bold text-slate-900 dark:text-slate-100">How We Work</h2>
-        </Reveal>
-
-        <div className="relative mt-14">
-          <div className="absolute left-0 top-4 hidden h-px w-full bg-slate-200 dark:bg-slate-800 lg:block" />
-          <ol className="relative grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-6">
-            {processSteps.map((item, i) => (
-              <Reveal key={item.step} delay={i * 70} as="li">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white ring-4 ring-white dark:ring-slate-950">
-                  {i + 1}
-                </div>
-                <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">{item.step}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{item.description}</p>
-              </Reveal>
-            ))}
-          </ol>
-        </div>
-      </div>
+    <section id="process" aria-labelledby="process-title" className="scroll-mt-16 border-t border-line bg-paper-deep">
+      <Container className="py-24">
+        <SectionHeader
+          title={<span id="process-title">How a project runs</span>}
+          lede="The same two people from the first call to after launch. No account managers, no handoffs."
+        />
+        <ol className="mt-14 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {processSteps.map((step, i) => (
+            <li key={step.step} className="border-t-2 border-ink pt-5">
+              <p className="type-narrow text-[2.5rem] font-[600] leading-none text-vblue">{i + 1}</p>
+              <h3 className="mt-4 text-lg font-semibold text-ink">{step.step}</h3>
+              <p className="mt-1.5 max-w-[38ch] text-muted">{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </Container>
     </section>
   )
 }

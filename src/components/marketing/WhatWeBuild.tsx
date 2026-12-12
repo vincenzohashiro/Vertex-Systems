@@ -1,32 +1,36 @@
-import { whatWeBuild } from '../../data/marketing'
-import { accentClasses, Card, type Accent } from '../ui'
-import Reveal from './Reveal'
-
-const accentCycle: Accent[] = ['blue', 'emerald', 'amber', 'rose']
+import { capabilityLayers } from '../../data/marketing'
+import { Container, SectionHeader, ToolList } from './site'
 
 export default function WhatWeBuild() {
   return (
-    <section id="what-we-build" className="mx-auto max-w-6xl px-6 py-20">
-      <Reveal>
-        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Capabilities</p>
-        <h2 className="mt-2 font-display text-3xl font-bold text-slate-900 dark:text-slate-100">What We Build</h2>
-      </Reveal>
-      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {whatWeBuild.map((item, i) => {
-          const accent = accentCycle[i % accentCycle.length]
-          return (
-            <Reveal key={item.title} delay={i * 60}>
-              <Card className="h-full hover:-translate-y-1 hover:shadow-lg">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${accentClasses[accent]}`}>
-                  <item.icon size={18} />
-                </div>
-                <p className="mt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{item.description}</p>
-              </Card>
-            </Reveal>
-          )
-        })}
-      </div>
+    <section id="build" aria-labelledby="build-title" className="scroll-mt-16 border-t border-line bg-paper-deep">
+      <Container className="py-24">
+        <SectionHeader
+          title={<span id="build-title">What we build</span>}
+          lede="Software, systems and hardware, built by the same two people. Most projects need two of these; the power bank needs all three."
+        />
+
+        <div className="mt-14 grid grid-cols-1 gap-14 md:grid-cols-3 md:gap-10">
+          {capabilityLayers.map((layer) => (
+            <div key={layer.name} className="border-t-2 border-ink pt-6">
+              <h3 className="type-wide text-[1.9rem] font-[760] leading-none text-ink">{layer.name}</h3>
+              <p className="mt-3 text-muted">{layer.summary}</p>
+              <ul className="mt-7">
+                {layer.items.map((item) => (
+                  <li key={item} className="flex gap-3 border-t border-line py-2.5 text-ink">
+                    <span aria-hidden className="mt-[0.6em] h-[7px] w-[7px] shrink-0 rounded-full bg-vblue" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-8 text-sm font-semibold text-ink">Tools</p>
+              <div className="mt-2">
+                <ToolList items={layer.tools} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Container>
     </section>
   )
 }

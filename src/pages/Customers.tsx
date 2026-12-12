@@ -1,4 +1,4 @@
-import { useCustomers } from '../lib/firestoreCollections'
+import { useCustomers } from '../lib/crmCollections'
 import { Badge, Card } from '../components/ui'
 
 export default function Customers() {

@@ -1,5 +1,5 @@
 import { CalendarClock, MapPin } from 'lucide-react'
-import { useAppointments } from '../lib/firestoreCollections'
+import { useAppointments } from '../lib/crmCollections'
 import { Card } from '../components/ui'
 
 const typeColors: Record<string, string> = {

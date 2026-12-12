@@ -1,21 +1,26 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import { useCrmMode } from '../lib/crmMode'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
+// Keyed by the path below the CRM's base (/systems/crm or /demo/crm).
 const titles: Record<string, string> = {
-  '/systems/crm': 'Dashboard',
-  '/systems/crm/leads': 'Leads',
-  '/systems/crm/customers': 'Customers',
-  '/systems/crm/appointments': 'Appointments',
-  '/systems/crm/tasks': 'Tasks',
-  '/systems/crm/notes': 'Notes',
-  '/systems/crm/activity': 'Activity',
-  '/systems/crm/reports': 'Reports',
+  '': 'Dashboard',
+  '/leads': 'Leads',
+  '/leads/new': 'Add Lead',
+  '/team': 'Team',
+  '/customers': 'Customers',
+  '/appointments': 'Appointments',
+  '/tasks': 'Tasks',
+  '/notes': 'Notes',
+  '/activity': 'Activity',
+  '/reports': 'Reports',
 }
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const title = titles[pathname] ?? 'Vertex Systems'
+  const { base } = useCrmMode()
+  const title = titles[pathname.slice(base.length)] ?? 'Vertex Systems'
 
   return (
     <div className="flex h-screen bg-slate-50 dark:bg-slate-950">

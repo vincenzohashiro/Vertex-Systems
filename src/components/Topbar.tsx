@@ -1,8 +1,12 @@
 import { Search, Bell, LogOut } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
+import { useCrmMode } from '../lib/crmMode'
 
 export default function Topbar({ title }: { title: string }) {
-  const { user, configured, signOut } = useAuth()
+  const { user, configured: supabaseConfigured, signOut } = useAuth()
+  const { demo } = useCrmMode()
+  const configured = supabaseConfigured && !demo
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 dark:border-slate-800 dark:bg-slate-900">
@@ -14,9 +18,15 @@ export default function Topbar({ title }: { title: string }) {
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
               : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
           }`}
-          title={configured ? 'Connected to Firestore' : 'No Firebase project configured, showing demo data'}
+          title={
+            demo
+              ? 'Public demo: sample data, nothing you change is saved'
+              : configured
+                ? 'Connected to Supabase'
+                : 'No Supabase project configured, showing demo data'
+          }
         >
-          {configured ? 'Live' : 'Demo data'}
+          {configured ? 'Live' : demo ? 'Sample data' : 'Demo data'}
         </span>
       </div>
       <div className="flex items-center gap-4">
@@ -38,6 +48,14 @@ export default function Topbar({ title }: { title: string }) {
         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-medium text-white">
           {user?.email ? user.email.slice(0, 2).toUpperCase() : 'JL'}
         </div>
+        {demo && (
+          <Link
+            to="/"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Exit demo
+          </Link>
+        )}
         {configured && user && (
           <button
             onClick={() => signOut()}

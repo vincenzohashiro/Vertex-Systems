@@ -75,7 +75,11 @@ export default function Login() {
           </button>
         </form>
         <p className="mt-6 text-xs text-slate-400">
-          Create a user under Firebase console → Authentication → Sign-in method → Email/Password.
+          No access yet?{' '}
+          <Link to="/systems/crm/register" className="text-blue-600 hover:underline dark:text-blue-400">
+            Create an account
+          </Link>{' '}
+          — a team member will need to approve it.
         </p>
       </div>
     </div>

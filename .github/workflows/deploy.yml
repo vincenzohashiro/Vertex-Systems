@@ -24,7 +24,14 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # The CRM's Supabase URL + anon key are baked into the bundle at build
+      # time. Both are public by design (Row Level Security protects the data),
+      # so they are plain repository *variables*. If unset, the live site falls
+      # back to demo data.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-The Vertex Systems company website: a marketing site (`/`) for a small business-systems/automation/software-development agency, with a working CRM demo (`/systems/crm/*`) and three lightweight system-demo preview pages (`/systems/booking`, `/systems/operations`, `/systems/automation`) built in. Single Vite/React SPA on the frontend; a separate Firebase Cloud Functions backend serves the CRM only — the marketing site and preview pages are fully static.
+The Vertex Systems company website: a marketing site (`/`) for a small business-systems/automation/software-development agency, with a working CRM demo (`/systems/crm/*`) and three lightweight system-demo preview pages (`/systems/booking`, `/systems/operations`, `/systems/automation`) built in. Single Vite/React SPA on the frontend, hosted statically on GitHub Pages (custom domain `vertex-systems.online`, see `public/CNAME`). The CRM's backend is **Supabase** (Postgres + Auth + Realtime); the marketing site and preview pages are fully static. A scheduled GitHub Actions job (the **prospect finder**) discovers and scores outreach leads and writes them into the CRM's Leads table. Emails to prospects are sent manually by a human — the system only delivers leads.
 
-There is no test suite in this repo.
+There is no test runner. The prospect finder's scoring rubric has a fixture-based check: `npm run find-leads:check`.
 
 ## Commands
 
@@ -17,45 +17,53 @@ npm install              # frontend deps
 npm run dev               # Vite dev server
 npm run build              # tsc -b && vite build — always run this (not just tsc) before calling a change done
 npm run lint                # oxlint
-npm run seed                  # push mock data into Firestore (requires GOOGLE_APPLICATION_CREDENTIALS)
-npm run emulators               # firebase emulators:start (Auth + Firestore + Functions)
+npm run seed                  # OPTIONAL: push the fake mock data into Supabase (needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
+npm run find-leads -- --dry-run   # prospect finder: score leads, write nothing (needs GOOGLE_PLACES_API_KEY)
+npm run find-leads:check        # fixture check of the scoring rubric + robots.txt parser
 ```
 
-Cloud Functions (`functions/`) are a separate npm project:
+`npx tsc -b` type-checks the frontend (`tsconfig.app.json`) plus `vite.config.ts` and `scripts/prospect-finder/` (`tsconfig.node.json`). `scripts/seed.ts` is not type-checked (it imports `src/data/*`, which use extensionless imports that the Node config rejects).
 
-```bash
-npm --prefix functions run build     # tsc — Functions have their own tsconfig, not part of the root tsc -b graph
-npx firebase deploy --only functions,hosting,firestore
-```
+**Deprecated Firebase leftovers:** `functions/` (its own npm project), `firebase.json`, `.firebaserc`, `firestore.*`, and the `emulators` script are from the earlier Firebase plan. The frontend no longer uses Firebase. Leave them alone until the user confirms they can be deleted.
 
-`npx tsc -b` at the root only type-checks the frontend (`tsconfig.app.json` + `tsconfig.node.json`); it does **not** cover `functions/`. Check both independently when touching backend code.
+`npm run lint` (oxlint) currently fails to load its native Windows binding on this machine even on a clean checkout. That is an environment problem, not a code problem.
 
 ## Architecture
 
 ### Routing (`src/App.tsx`)
 
 Single `HashRouter` (`.../#/...`) with three route groups:
-- `<MarketingLayout>` wraps `/` (a single scrolling page, `src/pages/marketing/Home.tsx`) and the three `/systems/{booking,operations,automation}` preview pages.
+- `<MarketingLayout>` wraps `/` (a single scrolling page, `src/pages/marketing/Home.tsx`), `/work/zelvaria` (flagship case study), `/team` + `/team/<slug>` (profiles), and the three `/systems/{booking,operations,automation}` preview pages (each now a fully custom page, not just the `SystemStubPage` template).
 - `/systems/crm/login` → `Login`, unauthenticated.
 - `<ProtectedRoute><Layout>` wraps everything under `/systems/crm/*` (Dashboard, Leads, Customers, Appointments, Tasks, Notes, Activity, Reports).
 - A catch-all redirects unmatched paths to `/`.
 
 **Because it's a `HashRouter`, plain `<a href="#id">` in-page anchors don't work** — the browser rewrites the fragment and the router reinterprets it as a route change. Section-scrolling on the marketing site is done via `element.scrollIntoView()` in click handlers (same page) or `navigate('/', { state: { scrollTo: id } })` read back by an effect in `Home.tsx` (cross-page). Follow this pattern for any new same-page navigation; don't reach for `href="#..."`.
 
-### CRM data layer: Firebase-optional by design
+### CRM data layer: Supabase-optional by design
 
-`src/lib/firestoreCollections.ts` exports one hook per collection (`useLeads`, `useCustomers`, `useAppointments`, `useTasks`, `useNotes`, `useActivity`), all built on a generic `useLiveCollection` helper. Each hook **falls back to the static mock data in `src/data/*.ts` whenever `VITE_FIREBASE_PROJECT_ID` is unset**, and only subscribes to a live Firestore `onSnapshot` listener once a real project is configured (`isBackendConfigured` / the `firebaseConfigured` check). `src/lib/AuthContext.tsx` mirrors this: `ProtectedRoute` renders its children unguarded when Firebase isn't configured, so the CRM is always browsable with zero setup. **Any change to CRM data logic must preserve this fallback** — it's the intended "run instantly, connect a real backend later" behavior, not a stopgap to clean up. `src/lib/firebase.ts` also fills in non-empty placeholder config values when env vars are missing, because the Firebase SDK throws synchronously on `getAuth()` if `apiKey` is empty/undefined — don't remove those placeholders.
+`src/lib/crmCollections.ts` exports one hook per collection (`useLeads`, `useCustomers`, `useAppointments`, `useTasks`, `useNotes`, `useActivity`) plus a matching `*Api` object (`add`/`update`/`remove`), all built on a generic `useLiveCollection` helper. Each hook **falls back to the static mock data in `src/data/*.ts` whenever `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are unset**, and only loads from Postgres (and subscribes to Supabase Realtime, re-fetching on any change) once a real project is configured (`isBackendConfigured` / `isSupabaseConfigured` in `src/lib/supabase.ts`, where `supabase` is `null` when unconfigured). `src/lib/AuthContext.tsx` mirrors this: `ProtectedRoute` renders its children unguarded when Supabase isn't configured, so the CRM is always browsable with zero setup. **Any change to CRM data logic must preserve this fallback** — it's the intended "run instantly, connect a real backend later" behavior, not a stopgap to clean up.
 
-### CRM backend (`functions/`, Firebase Cloud Functions)
+App types are camelCase, table columns snake_case; `crmCollections.ts` maps them shallowly (`with` <-> `with_name`, Postgres nulls become absent fields). jsonb columns (`score_breakdown`, `signals`) keep their own camelCase keys untouched. Add a column by editing `supabase/migrations/` (add a new numbered file; the user runs it in the Supabase SQL editor) **and** the type in `src/data/types.ts`.
 
-Three surfaces, each solving a different integration case:
-- **Firestore, direct** — the CRM frontend reads/writes Firestore directly via the client SDK for everything a signed-in user does (real-time via `onSnapshot`).
-- **REST API** (`functions/src/rest-api.ts`, mounted at `/api/*`) — for external tools that aren't a browser session. Every resource route is generated by the generic `crudRouter(collection)` factory in `functions/src/crud.ts`; add a new REST resource by calling that factory, not by hand-rolling routes. Auth is `x-api-key` (service-to-service) or `Authorization: Bearer <Firebase ID token>` (`functions/src/auth-middleware.ts`).
-- **Webhooks** — inbound (`functions/src/webhooks.ts`, `POST /webhooks/lead-intake`, gated by a shared-secret header, for external lead capture) and outbound (`functions/src/triggers.ts`, Firestore `onDocumentCreated`/`onDocumentUpdated` triggers that POST CRM events to a Make.com webhook URL).
+`supabase.ts` sets `detectSessionInUrl: false` because the app uses `HashRouter` and a `#access_token=` fragment would be misread as a route. Sign-in is email + password only.
 
-Secrets (`REST_API_KEY`, `INBOUND_WEBHOOK_SECRET`, `MAKE_OUTBOUND_WEBHOOK_URL`) are declared via `firebase-functions/params` `defineSecret` in `functions/src/env.ts` and read from `process.env` at runtime — set them with `firebase functions:secrets:set` (or `functions/.secret.local` for the emulator), never hardcode them.
+### CRM backend security model (Supabase)
 
-Timestamps everywhere (CRM data and Functions writes) are plain ISO strings (`new Date().toISOString()`), not Firestore `serverTimestamp()` — this keeps writes from the REST API, the client SDK, and the seed script producing identical shapes. Keep new write paths consistent with this.
+The site is public and the anon key ships in the JS bundle, so **Row Level Security is on for every table** and the only policy allows `authenticated` users. This is only safe because public sign-ups are turned off in Supabase Auth and team logins are created by hand — never re-enable sign-ups. The `service_role` key bypasses RLS: it lives only in GitHub Actions secrets / a local shell, and must **never** be put in a `VITE_` variable or committed. The repo is public: never commit lead data or secrets.
+
+### Prospect finder (`scripts/prospect-finder/`, `.github/workflows/find-leads.yml`)
+
+Weekly GitHub Actions job (also `workflow_dispatch`) implementing the "Vertex Systems Initial Target Clients & Prospecting Guide (Philippines)". Pipeline: **discover** (Google Places API (New) text search over niche x city, `places.ts`) -> **inspect** (polite fetch of each business's own website + one contact page, honoring robots.txt, `inspect.ts`) -> **score** (pure function implementing the guide's 15-point rubric, `score.ts`) -> **deliver** (upsert into the `leads` table with `source='Prospect Finder'`, `status='New'`, deduped on `place_id`, `index.ts`). Niches, cities, thresholds and the minimum score are all in `config.ts`.
+
+Rules to keep:
+- **Official APIs only** for discovery. Do not scrape Google Maps or the directory sites (ToS).
+- **Unknown is not absent.** A site that is blocked, unreachable, or a JavaScript app shell (`clientRendered`) earns no "no booking / no form" points; the lead says why. Don't loosen this — false leads waste the team's time.
+- **Never log lead details in CI.** Actions logs on a public repo are world-readable, so with `CI=true` the script prints counts only.
+- Leads are only ever *delivered*; outreach emails are sent by a human. The auto-drafted `outreach_angle` is a starting point they edit.
+- Scores are triage, not a claim that the business needs Vertex. Only publicly listed business contact details are collected.
+
+The Leads page (`src/pages/Leads.tsx`) shows the score, the per-criterion evidence, the draft opening line, and lets the team track status / contacted date / next action / outcome.
 
 ### Shared UI (`src/components/ui.tsx`)
 
@@ -64,3 +72,13 @@ Timestamps everywhere (CRM data and Functions writes) are plain ISO strings (`ne
 ### Marketing site content (`src/data/marketing.ts`)
 
 Homepage/preview-page copy (services, placeholder case studies, the 4 system-demo cards, process steps, team blurb) lives in one typed data file, mirroring the CRM's `src/data/*.ts` mock-data pattern — edit content there rather than inline in components. `src/components/marketing/SystemStubPage.tsx` is a generic template (title/tagline/icon/accent/features props) driving all three `/systems/{booking,operations,automation}` pages; add a new preview page by supplying content to that template, not by writing a new page from scratch.
+
+### Deployment & assets
+
+Pushing to `main` runs `.github/workflows/deploy.yml`: `npm ci && npm run build`, then publishes `dist/` to GitHub Pages at `vertex-systems.online`. The CRM's `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are baked in at build time from **repository variables** (public by design); if unset, the live site silently falls back to demo data. The prospect finder's secrets (`GOOGLE_PLACES_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) are repository **secrets**.
+
+Reference anything under `public/` (e.g. `/projects/*.png`) through `assetPath()` from `src/lib/assetPath.ts`, which prefixes `import.meta.env.BASE_URL` — bare `/projects/x.png` paths broke previously under a Pages subpath.
+
+### Client work data rule
+
+`clientWork` in `src/data/marketing.ts` lists only verified details (what the site is, what it does, a live link). Don't invent tech stacks, roles or results for a project. `archivedClientWork` holds entries hidden from the site.

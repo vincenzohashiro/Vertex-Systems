@@ -3,10 +3,187 @@
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+
+  /* Brand scale (same ramp as Tailwind's blue, now named/tokenized in one
+     place). Marketing + the accentClasses.blue CRM mapping both read off
+     this, so re-tuning the brand color later is a one-file edit. */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+
+  /* Public site palette (everything under .site). Anchored on the logo:
+     #161E2D ink and #085AF2 / #0088FB blues. Amber is reserved for live
+     signal: the hero pulse, device readouts and "in development" lights.
+     Light values here; [data-theme='dark'] below swaps the flipping ones. */
+  --font-site: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-paper: #f3f5f8; /* page */
+  --color-paper-deep: #e7ebf1; /* alternate section */
+  --color-surface: #ffffff; /* panels, inputs, screenshots */
+  --color-ink: #161e2d; /* primary text */
+  --color-muted: #535d70; /* secondary text */
+  --color-line: #cdd4de; /* hairlines */
+  --color-vblue: #085af2; /* links, markers */
+  --color-action: #085af2; /* button fill: same in both themes */
+  --color-sky: #0088fb;
+  --color-signal: #ffb020;
+  --color-band: #161e2d; /* dark feature bands and footer: dark in both themes */
+  --color-band-soft: #222c3e;
+}
+
+/* dark: follows the OS in the CRM. On the public site it follows the site's
+   own theme toggle instead (data-theme on .site), so the CRM-style demo
+   previews under /systems match whichever theme the visitor picked. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:not(.site, .site *)) {
+      @slot;
+    }
+  }
+  &:where(.site[data-theme='dark'], .site[data-theme='dark'] *) {
+    @slot;
+  }
 }
 
 :root {
   color-scheme: light dark;
+}
+
+.site {
+  color-scheme: light;
+  font-family: var(--font-site);
+  font-stretch: 100%;
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  font-feature-settings: 'kern', 'liga';
+}
+
+.site[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #0f1520;
+  --color-paper-deep: #141b28;
+  --color-surface: #19212f;
+  --color-ink: #e6ebf2;
+  --color-muted: #9ca7b8;
+  --color-line: #2a3446;
+  --color-vblue: #4a86ff;
+  --color-band: #0a0f18;
+  --color-band-soft: #161e2c;
+}
+
+.site ::selection {
+  background-color: var(--color-signal);
+  color: #161e2d;
+}
+
+.site :focus-visible {
+  outline: 2px solid var(--color-vblue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.site .on-ink :focus-visible,
+.site[data-theme='dark'] :focus-visible {
+  outline-color: var(--color-signal);
+}
+
+/* Archivo's width axis carries the voice: wide for headlines, condensed
+   tabular figures for device readouts. */
+.type-wide {
+  font-stretch: 116%;
+  letter-spacing: -0.015em;
+}
+
+.type-narrow {
+  font-stretch: 72%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- System trace (Home hero): the one orchestrated load moment ---------- */
+@keyframes trace-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes trace-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes trace-pulse {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes trace-node-on {
+  to {
+    background-color: var(--color-vblue);
+    border-color: var(--color-vblue);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-signal) 45%, transparent);
+  }
+}
+
+@keyframes trace-node-settle {
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.trace-line {
+  transform-origin: left;
+  animation: trace-draw 2.4s linear 0.4s both;
+}
+
+.trace-line-y {
+  transform-origin: top;
+  animation: trace-draw-y 2.4s linear 0.4s both;
+}
+
+.trace-pulse {
+  animation: trace-pulse 2.4s linear 0.4s both;
+}
+
+.trace-node {
+  animation:
+    trace-node-on 0.25s ease-out calc(0.4s + var(--i) * 0.48s) forwards,
+    trace-node-settle 0.8s ease-out calc(0.9s + var(--i) * 0.48s) forwards;
+}
+
+/* Device simulator: the status light blinks while a countdown runs. */
+@keyframes led-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.led-blink {
+  animation: led-blink 1s steps(1) infinite;
 }
 
 html {
@@ -21,8 +198,8 @@ body {
 }
 
 ::selection {
-  background-color: #c7d2fe;
-  color: #312e81;
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
 }
 
 @layer utilities {
@@ -42,11 +219,76 @@ body {
     transform: translateY(0);
   }
 
+  /* A quieter entrance for a single hero-level element (the dashboard mockup
+     card) — fades/scales in rather than rising, reserved for one spot so it
+     reads as a considered flourish, not a site-wide effect. */
+  .reveal-pop {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .reveal-pop.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* A connecting line that draws itself in left-to-right once its section
+     scrolls into view, reusing Reveal's IntersectionObserver mechanism. */
+  .line-draw {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  .line-draw.is-visible {
+    transform: scaleX(1);
+  }
+
   .bg-grid {
     background-image:
-      linear-gradient(to right, rgb(99 102 241 / 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(99 102 241 / 0.08) 1px, transparent 1px);
+      linear-gradient(to right, color-mix(in srgb, var(--color-brand-500) 8%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--color-brand-500) 8%, transparent) 1px, transparent 1px);
     background-size: 44px 44px;
+  }
+
+  /* Very slow, very small drift — used sparingly (the Hero background blob
+     only) so it reads as ambient, not a pulsing animated graphic. */
+  @keyframes aurora-drift {
+    0%,
+    100% {
+      transform: translate(-50%, 0) scale(1);
+    }
+    50% {
+      transform: translate(-48%, 1.5%) scale(1.04);
+    }
+  }
+
+  .animate-aurora {
+    animation: aurora-drift 26s ease-in-out infinite;
+  }
+
+  /* Continuous scrolling strip (TechStack). The track renders its content
+     twice back-to-back and scrolls exactly half its width, so the loop is
+     seamless. Pausing on hover (see TechStack.tsx) signals it's not just
+     decorative chrome. */
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .animate-marquee {
+    animation: marquee 32s linear infinite;
+  }
+
+  /* TiltCard: a pointer-driven rotation read off two custom properties the
+     component updates directly (no React re-renders per pointer move). */
+  .tilt-card {
+    transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.15s ease-out;
   }
 }
 
@@ -55,9 +297,44 @@ body {
     scroll-behavior: auto;
   }
 
-  .reveal {
+  .reveal,
+  .reveal-pop {
     transition: none;
     opacity: 1;
     transform: none;
+  }
+
+  .line-draw {
+    transition: none;
+    transform: scaleX(1);
+  }
+
+  .animate-aurora {
+    animation: none;
+  }
+
+  .animate-marquee {
+    animation: none;
+  }
+
+  .tilt-card {
+    transition: none;
+    transform: none !important;
+  }
+
+  .trace-line,
+  .trace-line-y,
+  .trace-node,
+  .led-blink {
+    animation: none;
+  }
+
+  .trace-pulse {
+    display: none;
+  }
+
+  .trace-node {
+    background-color: var(--color-vblue);
+    border-color: var(--color-vblue);
   }
 }
