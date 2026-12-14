@@ -7,31 +7,49 @@ import {
   useLeads,
   useTasks,
 } from '../lib/crmCollections'
-import { Badge, Card, StatCard } from '../components/ui'
-import { useCrmPath } from '../lib/crmMode'
+import { Badge, Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
+import { useCrmMode, useCrmPath } from '../lib/crmMode'
+import { formatDate, formatDateTime, today, useMoney } from '../lib/format'
 
 export default function Dashboard() {
-  const { data: leads } = useLeads()
-  const { data: customers } = useCustomers()
-  const { data: appointments } = useAppointments()
-  const { data: tasks } = useTasks()
-  const { data: activity } = useActivity()
+  const leadsQuery = useLeads()
+  const customersQuery = useCustomers()
+  const appointmentsQuery = useAppointments()
+  const tasksQuery = useTasks()
+  const activityQuery = useActivity(5)
+  const { demo } = useCrmMode()
+  const money = useMoney()
   const crmPath = useCrmPath()
 
-  const openLeads = leads.filter((l) => l.status !== 'Lost').length
-  const pipelineValue = leads.filter((l) => l.status !== 'Lost').reduce((sum, l) => sum + l.value, 0)
+  const queries = [leadsQuery, customersQuery, appointmentsQuery, tasksQuery, activityQuery]
+  const error = queries.find((q) => q.error)?.error
+  const leads = leadsQuery.data
+  const tasks = tasksQuery.data
+
+  const openLeads = leads.filter((l) => l.status !== 'Lost' && l.status !== 'Won')
+  const pipelineValue = openLeads.reduce((sum, l) => sum + l.value, 0)
+  const customers = customersQuery.data.filter((c) => c.health !== 'Churned')
+  const newCustomers = customers.filter((c) => c.since.startsWith(today().slice(0, 7))).length
   const mrr = customers.reduce((sum, c) => sum + c.mrr, 0)
   const openTasks = tasks.filter((t) => !t.done).length
-  const upcoming = appointments.slice(0, 4)
-  const recentActivity = activity.slice(0, 5)
+  // The demo's sample dates are fixed, so there everything counts as upcoming.
+  const upcoming = appointmentsQuery.data
+    .filter((a) => demo || a.date >= today())
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+    .slice(0, 4)
+  const recentActivity = activityQuery.data
+  // While loading or after a failure, a zero would read as a real number.
+  const stat = (query: { loading: boolean; error: string | null }, value: string) =>
+    query.loading || query.error ? '–' : value
 
   return (
     <div className="space-y-6">
+      <ErrorNote>{error}</ErrorNote>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Open Leads" value={String(openLeads)} icon={Users} accent="blue" trend={`$${pipelineValue.toLocaleString()} pipeline`} />
-        <StatCard label="Active Customers" value={String(customers.length)} icon={UserCheck} accent="emerald" trend="+2 this month" />
-        <StatCard label="Monthly Recurring Revenue" value={`$${mrr.toLocaleString()}`} icon={DollarSign} accent="amber" />
-        <StatCard label="Open Tasks" value={String(openTasks)} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
+        <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
+        <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
+        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, money(mrr))} icon={DollarSign} accent="amber" />
+        <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -50,12 +68,17 @@ export default function Dashboard() {
                   <p className="text-xs text-slate-500 dark:text-slate-400">{a.with}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-slate-700 dark:text-slate-300">{a.date}</p>
+                  <p className="text-sm text-slate-700 dark:text-slate-300">{formatDate(a.date)}</p>
                   <p className="text-xs text-slate-400">{a.time}</p>
                 </div>
               </div>
             ))}
           </div>
+          {upcoming.length === 0 && (
+            <EmptyNote loading={appointmentsQuery.loading} error={appointmentsQuery.error}>
+              Nothing scheduled.
+            </EmptyNote>
+          )}
         </Card>
 
         <Card>
@@ -70,11 +93,16 @@ export default function Dashboard() {
               <li key={item.id} className="text-sm">
                 <p className="text-slate-700 dark:text-slate-300">{item.message}</p>
                 <p className="text-xs text-slate-400">
-                  {item.actor} · {item.timestamp}
+                  {item.actor} · {formatDateTime(item.timestamp)}
                 </p>
               </li>
             ))}
           </ul>
+          {recentActivity.length === 0 && (
+            <EmptyNote loading={activityQuery.loading} error={activityQuery.error}>
+              No activity yet.
+            </EmptyNote>
+          )}
         </Card>
       </div>
 
@@ -96,18 +124,23 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {leads.slice(0, 5).map((lead) => (
+              {openLeads.slice(0, 5).map((lead) => (
                 <tr key={lead.id}>
                   <td className="py-2.5 font-medium text-slate-800 dark:text-slate-200">{lead.name}</td>
                   <td className="py-2.5 text-slate-500 dark:text-slate-400">{lead.company}</td>
                   <td className="py-2.5">
                     <Badge>{lead.status}</Badge>
                   </td>
-                  <td className="py-2.5 text-slate-700 dark:text-slate-300">${lead.value.toLocaleString()}</td>
+                  <td className="py-2.5 text-slate-700 dark:text-slate-300">{lead.value > 0 ? money(lead.value) : '-'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {openLeads.length === 0 && (
+            <EmptyNote loading={leadsQuery.loading} error={leadsQuery.error}>
+              No open leads.
+            </EmptyNote>
+          )}
         </div>
       </Card>
     </div>

@@ -77,6 +77,20 @@ export const clientWork: ClientWorkItem[] = [
     screenshot: '/projects/haareksperten-kpi-dashboard.png',
   },
   {
+    title: 'Project Eden',
+    url: 'https://project-eden.online/',
+    category: 'Online Store + Community Website',
+    description:
+      'Website for a Minecraft custom model shop and its game server. Visitors browse the models, see how to order, read reviews and answers to common questions, sign in to an account and join the community on Discord.',
+    tags: ['Online Store', 'Accounts', 'Discord Community'],
+    status: 'live',
+    screenshot: '/projects/project-eden.png',
+  },
+]
+
+// Archived: not currently shown in Client Work. Restore by moving back into clientWork.
+export const archivedClientWork: ClientWorkItem[] = [
+  {
     title: 'Cruzader TKD',
     url: 'https://vincenzohashiro.github.io/Cruzader-TKD/',
     category: 'Local Business Website',
@@ -85,18 +99,6 @@ export const clientWork: ClientWorkItem[] = [
     tags: ['Business Website'],
     status: 'unavailable',
   },
-  {
-    title: 'Project Eden',
-    url: 'https://project-eden.online/',
-    category: 'Project Portfolio Entry',
-    description: 'A project currently being documented. Details will be added once the scope is confirmed.',
-    tags: [],
-    status: 'unavailable',
-  },
-]
-
-// Archived: not currently shown in Client Work. Restore by moving back into clientWork.
-export const archivedClientWork: ClientWorkItem[] = [
   {
     title: 'Angel Creative Ads',
     url: 'https://angelcreativeads.com/',
@@ -281,16 +283,16 @@ export interface ProcessStep {
 }
 
 export const processSteps: ProcessStep[] = [
-  { step: 'Discover', description: 'Understand the business, the workflow, and where it breaks down.' },
-  { step: 'Design', description: 'Map out the system before writing a line of code.' },
-  { step: 'Build', description: 'Develop the website, application, or platform.' },
-  { step: 'Integrate', description: 'Connect it to the tools the business already runs on.' },
-  { step: 'Automate', description: 'Remove the manual steps wherever the workflow allows it.' },
-  { step: 'Support', description: 'Stay involved after launch as the business changes.' },
+  { step: 'Discover', description: 'Understand how the business runs today, and where time and information get lost.' },
+  { step: 'Design', description: 'Map the whole system, including how it fits the tools you already use, before writing code.' },
+  { step: 'Build', description: 'Develop the application, platform or website, and show you progress along the way.' },
+  { step: 'Integrate', description: 'Connect it to your existing platforms, databases and services.' },
+  { step: 'Automate', description: 'Take the repetitive steps off your team wherever the workflow allows it.' },
+  { step: 'Support', description: 'Stay involved after launch, and extend the system as the business grows.' },
 ]
 
-// Matches the 2 real people in teamMembers below — don't add a third role
-// here unless a third team member actually joins.
+// Matches the real people in teamMembers below: only add a role here when
+// someone actually joins.
 export interface KeyStat {
   value: string
   label: string
@@ -299,40 +301,45 @@ export interface KeyStat {
 // Shown in the Hero (compact) and again in StatBand (larger, mid-page) —
 // one source so the two spots can't drift out of sync.
 export const keyStats: KeyStat[] = [
-  { value: '3', label: 'specialists, no account managers' },
   { value: '6+', label: 'systems shipped to production' },
   { value: '<48h', label: 'typical first-response time' },
 ]
 
-export const teamRoles = ['Systems & Automation', 'Design & Marketing']
+export const teamRoles = ['Systems & Automation', 'Marketing and Finance', 'Account and Leads Manager']
 
 export const teamBlurb =
-  'Vertex Systems is a small, technical team that designs and builds the software businesses run on. ' +
-  'We work directly with each client from first conversation to launch, and stay involved after: ' +
-  'no account managers, no handoffs.'
+  'The people who design, build and look after the systems our clients run on. ' +
+  'We work with each client from first conversation to launch, and scale with them as they grow.'
 
 // ---- Redesign (Dec 2026) ----------------------------------------------------
 
-/** The Home hero's system trace: one node per layer we build, each with real proof. */
+/** Brand wording used in more than one place. */
+export const brand = {
+  tagline: 'We build the systems behind modern businesses.',
+  positioning: 'Software engineering and business automation',
+}
+
+/** The Home hero's system trace: one customer inquiry moving through connected systems. */
 export interface TraceNode {
   layer: string
-  proof: string
+  detail: string
 }
 
 export const systemTrace: TraceNode[] = [
-  { layer: 'Sensors', proof: 'Motion and battery sensing on the Smart Power Bank' },
-  { layer: 'Firmware', proof: 'ESP32 code that decides when to cut power or call for help' },
-  { layer: 'Bluetooth', proof: 'Live status between the device and a phone, every 2 seconds' },
-  { layer: 'Mobile app', proof: 'A native Android app for control and emergency texts' },
-  { layer: 'Database', proof: 'Supabase and PostgreSQL behind our CRM and Zelvaria' },
-  { layer: 'Website', proof: 'Sites and booking flows for businesses in Denmark and the Philippines' },
+  { layer: 'Website', detail: 'A customer books, orders or sends an inquiry' },
+  { layer: 'CRM', detail: 'The lead is saved and given an owner' },
+  { layer: 'Automation', detail: 'Follow-ups and tasks are created for the team' },
+  { layer: 'Operations', detail: 'Staff see the booking, order or job' },
+  { layer: 'Payments', detail: 'Payment is taken and matched to the record' },
+  { layer: 'Reporting', detail: 'You see the results in one dashboard' },
 ]
 
-/** "What we build": three areas, each listing only capabilities we've shipped or are shipping. */
+/** "Solutions": the core services, grouped into software, systems and hardware. */
 export interface CapabilityLayer {
   name: string
   summary: string
-  items: string[]
+  /** topic: which inquiry form choice the service preselects. */
+  services: { name: string; description: string; topic: string }[]
   tools: string[]
 }
 
@@ -340,47 +347,133 @@ export const capabilityLayers: CapabilityLayer[] = [
   {
     name: 'Software',
     summary: 'What your customers and staff open and use.',
-    items: [
-      'Business websites',
-      'Booking and consultation flows',
-      'Custom web applications',
-      'Member accounts and profiles',
-      'Payment checkout',
-      'Native Android apps',
-      'Interface and UX design',
+    services: [
+      {
+        name: 'Custom software development',
+        topic: 'Custom software',
+        description: 'Web applications, business platforms and internal management systems built around how you work.',
+      },
+      {
+        name: 'Web development',
+        topic: 'Website',
+        description: 'Professional websites, booking flows, checkout, member accounts and digital platforms.',
+      },
+      {
+        name: 'Mobile apps',
+        topic: 'Custom software',
+        description: 'Native Android apps that connect to your systems or devices.',
+      },
     ],
     tools: ['React', 'TypeScript', 'Tailwind', 'Kotlin', 'Jetpack Compose', 'WordPress', 'Figma'],
   },
   {
     name: 'Systems',
     summary: 'What runs the business behind the screen.',
-    items: [
-      'CRMs with leads, customers, tasks and reporting',
-      'Automated lead capture and follow-ups',
-      'Lead-finding and scoring pipelines',
-      'KPI and revenue dashboards',
-      'Point-of-sale: orders, payments and inventory',
-      'Workflow automation between your tools',
-      'Databases with access control',
-      'Payment processing and verification',
-      'API, webhook and third-party integrations',
+    services: [
+      {
+        name: 'Business process automation',
+        topic: 'Business automation',
+        description: 'Lead capture, follow-ups, approvals and other repetitive steps handled automatically.',
+      },
+      {
+        name: 'CRM and business systems',
+        topic: 'CRM or business system',
+        description: 'CRM setup and customization, point of sale, inventory and day-to-day operations in one place.',
+      },
+      {
+        name: 'API and systems integration',
+        topic: 'Integrations',
+        description: 'Your platforms, databases, payments and third-party services connected to each other.',
+      },
+      {
+        name: 'AI and intelligent solutions',
+        topic: 'AI solution',
+        description: 'AI-assisted workflows, lead scoring and dashboards that help you decide faster.',
+      },
     ],
     tools: ['Supabase', 'PostgreSQL', 'Node.js', 'Python', 'Make.com', 'Zapier', 'Monday.com', 'PayMongo', 'Stripe'],
   },
   {
     name: 'Hardware',
-    summary: 'What you can hold.',
-    items: [
-      'Microcontroller firmware',
-      'Sensor integration: motion, battery and power',
-      'Power switching and battery protection',
-      'Bluetooth links between device and phone',
-      'Fall and impact detection',
-      'Small AI models that run on the device',
-      'Prototyping, part-by-part testing and wiring docs',
+    summary: 'For when the system has to reach the physical world.',
+    services: [
+      {
+        name: 'Connected devices',
+        topic: 'Connected device',
+        description: 'Microcontroller firmware, with Bluetooth links between the device and a phone.',
+      },
+      {
+        name: 'Sensors and power',
+        topic: 'Connected device',
+        description: 'Motion, battery and power sensing, switching and protection.',
+      },
+      {
+        name: 'On-device AI and prototyping',
+        topic: 'Connected device',
+        description: 'Small detection models that run on the device, tested part by part and documented.',
+      },
     ],
     tools: ['ESP32', 'Arduino', 'Bluetooth LE', 'I2C sensors', 'Python'],
   },
+]
+
+/** Everyday events traced through the services above, in order. Step names must match a service name. */
+export const solutionPaths: { label: string; summary: string; steps: string[] }[] = [
+  {
+    label: 'A customer orders online',
+    summary: 'The website takes the order, the payment is matched to it, stock is updated, and staff see it on their own screen.',
+    steps: [
+      'Web development',
+      'API and systems integration',
+      'CRM and business systems',
+      'Custom software development',
+    ],
+  },
+  {
+    label: 'A new inquiry comes in',
+    summary: 'The website captures the inquiry, the CRM saves it, AI scores the lead, and the follow-up is created for your team.',
+    steps: [
+      'Web development',
+      'CRM and business systems',
+      'AI and intelligent solutions',
+      'Business process automation',
+    ],
+  },
+  {
+    label: 'A device detects a problem',
+    summary: 'A sensor takes the reading, the model on the device flags it, Bluetooth sends it on, and the phone app shows the alert.',
+    steps: ['Sensors and power', 'On-device AI and prototyping', 'Connected devices', 'Mobile apps'],
+  },
+]
+
+/** Choices on the inquiry form. Links preselect one with inquiryPath(topic). */
+export const inquiryTopics = [
+  'Custom software',
+  'Website',
+  'Business automation',
+  'CRM or business system',
+  'Integrations',
+  'AI solution',
+  'Connected device',
+  'Something else',
+]
+
+export const inquiryPath = (topic?: string) => (topic ? `/inquiries?about=${encodeURIComponent(topic)}` : '/inquiries')
+
+export const inquiryFacts = [
+  'You get one point of contact from the first message.',
+  'We reply within 48 hours with next steps.',
+  'A short call comes first. No obligation.',
+]
+
+/** Who we build for. These are the markets we serve, not a list of past clients. */
+export const industries = [
+  { name: 'Construction and engineering', need: 'Projects, sites and documents tracked in one place' },
+  { name: 'Logistics and transportation', need: 'Orders, dispatch and status updates that stay in sync' },
+  { name: 'Real estate and property management', need: 'Inquiries, viewings and tenants managed without spreadsheets' },
+  { name: 'Manufacturing and distribution', need: 'Inventory, orders and reporting connected end to end' },
+  { name: 'Marketing agencies', need: 'Leads, campaigns and client reporting in one view' },
+  { name: 'Professional services', need: 'Bookings, clients and follow-ups that run themselves' },
 ]
 
 /** Featured client project. The client is private: no name, no contract figures. */
@@ -503,8 +596,15 @@ export const teamMembers: TeamMember[] = [
   {
     slug: 'john-peterson-delacruz',
     name: 'John Peterson Delacruz',
-    role: 'Design & Marketing',
+    role: 'Marketing and Finance',
     accent: 'emerald',
-    tagline: 'Focused on making your success the priority.',
+    tagline: 'Finance, budgeting and marketing, with an eye for detail.',
+  },
+  {
+    slug: 'jason-semense',
+    name: 'Jason P. Semense',
+    role: 'Account and Leads Manager',
+    accent: 'amber',
+    tagline: 'Your first point of contact, from inquiry to follow-up.',
   },
 ]

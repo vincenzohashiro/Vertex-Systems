@@ -1,17 +1,21 @@
 import { Menu, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { inquiryPath } from '../../data/marketing'
+import { useAuth } from '../../lib/AuthContext'
 import VertexMark from '../VertexMark'
 import CtaButton from './CtaButton'
 import { sectionNav, useGoToSection } from './navigation'
 import type { SiteTheme } from './theme'
 
-const linkClass = 'text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink'
+const linkClass = 'nav-link text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink'
 
 export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteTheme; onToggleTheme: () => void }) {
   const { pathname } = useLocation()
   const goToSection = useGoToSection()
   const [scrolled, setScrolled] = useState(false)
+  const [section, setSection] = useState('')
+  const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [lastPathname, setLastPathname] = useState(pathname)
 
@@ -26,6 +30,24 @@ export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteThem
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  // On Home, underline the section crossing the middle of the screen.
+  useEffect(() => {
+    if (pathname !== '/') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          setSection((current) => (isIntersecting ? target.id : current === target.id ? '' : current))
+        }
+      },
+      { rootMargin: '-45% 0px -54% 0px' },
+    )
+    for (const { id } of sectionNav) {
+      const node = document.getElementById(id)
+      if (node) observer.observe(node)
+    }
+    return () => observer.disconnect()
+  }, [pathname])
 
   const go = (id: string) => {
     setMenuOpen(false)
@@ -46,16 +68,31 @@ export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteThem
 
         <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
           {sectionNav.map((item) => (
-            <button key={item.id} onClick={() => go(item.id)} className={linkClass}>
+            <button
+              key={item.id}
+              onClick={() => go(item.id)}
+              aria-current={pathname === '/' && section === item.id ? 'location' : undefined}
+              className={`${linkClass} aria-[current]:text-ink`}
+            >
               {item.label}
             </button>
           ))}
-          <Link to="/team" className={`${linkClass} ${pathname.startsWith('/team') ? 'text-ink' : ''}`}>
+          <Link
+            to="/team"
+            aria-current={pathname.startsWith('/team') ? 'page' : undefined}
+            className={`${linkClass} aria-[current]:text-ink`}
+          >
             Team
           </Link>
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* Only signed-in employees see this. The sign-in link is in the footer. */}
+          {user && (
+            <Link to="/systems/crm" className={`${linkClass} mr-3 hidden xl:block`}>
+              Dashboard
+            </Link>
+          )}
           <button
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -65,8 +102,8 @@ export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteThem
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <span className="hidden sm:block">
-            <CtaButton onClick={() => go('contact')} size="sm">
-              Start a project
+            <CtaButton to={inquiryPath()} size="sm">
+              Discuss your project
             </CtaButton>
           </span>
           <button
@@ -82,7 +119,7 @@ export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteThem
       </div>
 
       {menuOpen && (
-        <nav id="mobile-menu" aria-label="Main" className="border-t border-line bg-paper px-6 pb-6 pt-2 sm:px-10 lg:hidden">
+        <nav id="mobile-menu" aria-label="Main" className="menu-enter border-t border-line bg-paper px-6 pb-6 pt-2 sm:px-10 lg:hidden">
           <ul>
             {sectionNav.map((item) => (
               <li key={item.id} className="border-b border-line">
@@ -96,9 +133,16 @@ export default function MarketingNav({ theme, onToggleTheme }: { theme: SiteThem
                 Team
               </Link>
             </li>
+            {user && (
+              <li className="border-b border-line">
+                <Link to="/systems/crm" className="block py-3.5 text-base font-medium text-ink">
+                  Dashboard
+                </Link>
+              </li>
+            )}
           </ul>
-          <CtaButton onClick={() => go('contact')} className="mt-5 w-full">
-            Start a project
+          <CtaButton to={inquiryPath()} onClick={() => setMenuOpen(false)} className="mt-5 w-full">
+            Discuss your project
           </CtaButton>
         </nav>
       )}

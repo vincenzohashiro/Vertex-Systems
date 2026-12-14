@@ -1,15 +1,14 @@
 # Vertex Systems
 
-The Vertex Systems company website: a marketing site for a small business-systems/automation/software-development agency, with a working CRM behind it and an automated prospect finder that delivers scored leads into that CRM.
+The Vertex Systems company website: a marketing site for a software engineering and business automation company, with a working CRM behind it and an automated prospect finder that delivers scored leads into that CRM.
 
 ```
 /                     marketing site (hero, what we build, selected work,
                       system demonstrations, how we work, about, contact)
 /work/zelvaria        flagship case study
 /team, /team/<slug>   team profiles
-/systems/crm/*        CRM — Dashboard, Leads, Customers, Appointments,
-                      Tasks, Notes, Activity, Reports (login required once
-                      Supabase is connected, open in demo mode before that)
+/systems/crm/*        the team's CRM (login required)
+/demo/crm/*           public CRM demo: sample data, nothing is saved
 /systems/booking      Booking Platform — preview page
 /systems/operations   Operations Platform — preview page
 /systems/automation   Automation System — preview page
@@ -44,13 +43,40 @@ The CRM runs on local mock data (the "Demo data" badge in its top bar confirms t
 
 ## 2. Connect Supabase (makes the CRM real)
 
-1. **Create a project** at [supabase.com](https://supabase.com).
-2. **Create the tables:** SQL Editor → New query → paste `supabase/migrations/0001_crm.sql` → Run. This also turns on Row Level Security (signed-in users only) and Realtime.
-3. **Lock down sign-ups (important):** Authentication → Providers → Email → turn **off** "Allow new users to sign up". The anon key is visible in the website bundle, so this is what keeps strangers out.
-4. **Create the team logins:** Authentication → Users → Add user (email + password) for each teammate.
-5. **Local dev:** copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings → API). Restart `npm run dev`; the top bar now says "Live" and asks you to sign in.
-6. **Live site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** tab → add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then push (or re-run the "Deploy to GitHub Pages" workflow). Without these the deployed site shows demo data.
-7. *(Optional)* load the fake demo rows: `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed`.
+1. **Create a project** at [supabase.com](https://supabase.com), or restore the existing one if it was paused.
+2. **Create the tables:** SQL Editor → New query, then paste and run these files one at a time, in order:
+   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`. All are safe to re-run.
+3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on** and turn "Confirm email" **off**: Supabase's built-in mailer won't deliver to your employees' addresses unless you set up your own SMTP. New accounts see nothing until an admin approves them.
+4. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
+5. **Make yourself admin:** register at `/#/systems/crm/register`, then run this once in the SQL Editor with your own email:
+   ```sql
+   update public.team_members set status = 'approved', role = 'admin', approved_at = now()
+   where email = 'you@example.com';
+   ```
+   Press "Check again" on the waiting screen.
+
+Don't run `npm run seed` on the real CRM: it loads made-up customers.
+
+### Adding and removing employees
+
+1. The employee registers at `/#/systems/crm/register` and tells you they did.
+2. An admin opens **Team** and presses **Approve**. Only approve people you were expecting: anyone can fill in that form.
+3. When someone leaves, press **Suspend access**. It takes effect immediately.
+
+| | Employee | Admin |
+|---|---|---|
+| See, add and edit leads, customers, appointments, tasks, notes | yes | yes |
+| Delete appointments, tasks, notes | yes | yes |
+| Delete leads and customers | no | yes |
+| Clock in and out, see own hours | yes | yes |
+| See, add, correct and delete everyone's hours | no | yes |
+| Approve, promote and suspend people | no | yes |
+
+Anyone can change their own name and password on the Team page. There is no "forgot password" email: for a lost password, delete the user in Supabase (Authentication → Users) and have them register again. Their leads and tasks are kept.
+
+### Keeping the database awake
+
+Supabase pauses free projects after about a week without activity. `.github/workflows/keep-db-awake.yml` reads from the database twice a day to prevent that, and fails (GitHub emails you) if the database is unreachable or its tables are missing. This lowers the risk but isn't a guarantee: only a paid Supabase plan is never paused. Free projects also have no automatic backups.
 
 Never put the `service_role` key in a `VITE_` variable or commit it: it bypasses Row Level Security.
 
@@ -104,7 +130,11 @@ src/
     marketing/, team/, systems/   marketing pages, team profiles, system-demo previews
     Dashboard.tsx, Leads.tsx, ...   CRM pages (mounted under /systems/crm), plus Login.tsx
 supabase/
-  migrations/0001_crm.sql   tables, Row Level Security, Realtime
+  migrations/0001_crm.sql               tables, Row Level Security, Realtime
+  migrations/0002_team_approval.sql     accounts need approval
+  migrations/0003_employee_access.sql   admin/employee roles, activity log, lead -> customer
+  migrations/0004_time_tracker.sql      employee hours
+  migrations/0005_website_inquiries.sql inquiry form -> new lead
 scripts/
   prospect-finder/   config.ts · places.ts (discover) · inspect.ts · score.ts · index.ts · score.check.ts
   seed.ts            optional: pushes the mock data into Supabase

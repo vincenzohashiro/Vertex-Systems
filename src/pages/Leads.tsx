@@ -1,13 +1,18 @@
 import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, UserPlus } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type FocusEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useBackendConfigured, leadsApi, useLeads } from '../lib/crmCollections'
+import RecordDialog from '../components/RecordDialog'
+import { convertLead, useBackendConfigured, useCustomers, useLeads } from '../lib/crmCollections'
 import { useCrmPath } from '../lib/crmMode'
+import { errorMessage } from '../lib/errors'
+import { today, useMoney } from '../lib/format'
+import { leadFields, leadToValues, valuesToLead } from '../lib/leadFields'
+import { useMe, useTeamNames } from '../lib/team'
 import type { Lead, LeadPriority, LeadStatus } from '../data/types'
-import { Badge, Card } from '../components/ui'
+import { Badge, Card, ErrorNote } from '../components/ui'
 
-const statuses: (LeadStatus | 'All')[] = ['All', 'New', 'Contacted', 'Qualified', 'Proposal', 'Lost']
-const leadStatuses: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Proposal', 'Lost']
+const statuses: (LeadStatus | 'All')[] = ['All', 'New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost']
+const leadStatuses: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost']
 const priorities: (LeadPriority | 'All')[] = ['All', 'High', 'Medium', 'Low']
 const leadPriorities: LeadPriority[] = ['Low', 'Medium', 'High']
 
@@ -55,7 +60,17 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Omit<Lead, 'id'>>) => void }) {
+interface LeadDetailProps {
+  lead: Lead
+  team: string[]
+  isCustomer: boolean
+  onPatch: (patch: Partial<Omit<Lead, 'id'>>) => void
+  onEdit: () => void
+  onConvert: () => Promise<void>
+}
+
+function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: LeadDetailProps) {
+  const [converting, setConverting] = useState(false)
   const mailto = lead.email
     ? `mailto:${lead.email}${lead.outreachAngle ? `?body=${encodeURIComponent(lead.outreachAngle)}` : ''}`
     : null
@@ -90,6 +105,15 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
           </div>
         )}
 
+        {lead.message && (
+          <div>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Their message</h3>
+            <p className="whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-white p-3 leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              {lead.message}
+            </p>
+          </div>
+        )}
+
         {lead.signals && lead.signals.length > 0 && (
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Observed</h3>
@@ -119,7 +143,12 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
 
       <div className="space-y-4">
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Contact</h3>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Contact</h3>
+            <button type="button" onClick={onEdit} className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
+              Edit details
+            </button>
+          </div>
           <dl className="space-y-1 text-slate-600 dark:text-slate-300">
             {lead.website && (
               <div className="flex gap-2">
@@ -161,7 +190,7 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
             </div>
             <div className="flex gap-2">
               <dt className="w-16 shrink-0 text-slate-400">Phone</dt>
-              <dd>{lead.phone || <span className="text-slate-400">None listed</span>}</dd>
+              <dd>{lead.phone ? <a href={`tel:${lead.phone}`} className="hover:underline">{lead.phone}</a> : <span className="text-slate-400">None listed</span>}</dd>
             </div>
           </dl>
         </div>
@@ -206,6 +235,12 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
                 </option>
               ))}
             </select>
+            <select value={lead.owner} onChange={(e) => onPatch({ owner: e.target.value })} className={inputClass} aria-label="Owner">
+              <option value="">Unassigned</option>
+              {[...new Set([...team, lead.owner].filter(Boolean))].map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
             {lead.contactedAt && (
               <p className="text-xs text-slate-400">Last contacted {new Date(lead.contactedAt).toLocaleDateString()}</p>
             )}
@@ -225,6 +260,22 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
               onBlur={commitText('outcome')}
               className={inputClass}
             />
+            {isCustomer ? (
+              <p className="text-xs text-slate-400">This lead is already a customer.</p>
+            ) : (
+              <button
+                type="button"
+                disabled={converting}
+                onClick={async () => {
+                  setConverting(true)
+                  await onConvert()
+                  setConverting(false)
+                }}
+                className="w-full rounded-lg border border-emerald-600 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+              >
+                {converting ? 'Converting...' : 'Won: make this a customer'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -233,10 +284,14 @@ function LeadDetail({ lead, onPatch }: { lead: Lead; onPatch: (patch: Partial<Om
 }
 
 export default function Leads() {
-  const { data } = useLeads()
+  const { data, loading, error: loadError, refresh, update, remove } = useLeads()
+  const customers = useCustomers()
+  const team = useTeamNames()
+  const { isAdmin } = useMe()
+  const money = useMoney()
   const isBackendConfigured = useBackendConfigured()
   const crmPath = useCrmPath()
-  // Local copy so status/notes edits also work in demo mode (no backend).
+  // Local copy so a change shows immediately, before the save completes.
   const [leads, setLeads] = useState<Lead[]>(data)
   const [status, setStatus] = useState<LeadStatus | 'All'>('All')
   const [query, setQuery] = useState('')
@@ -246,6 +301,7 @@ export default function Leads() {
   const [sort, setSort] = useState<Sort>('score')
   const [expanded, setExpanded] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Lead | null>(null)
 
   useEffect(() => setLeads(data), [data])
 
@@ -274,9 +330,37 @@ export default function Leads() {
 
   const patchLead = (id: string, patch: Partial<Omit<Lead, 'id'>>) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))
-    if (!isBackendConfigured) return
     setError(null)
-    leadsApi.update(id, patch).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not save the change.'))
+    update(id, patch).catch((e: unknown) => {
+      setError(errorMessage(e))
+      setLeads(data) // put back what is actually saved
+    })
+  }
+
+  const convert = async (lead: Lead) => {
+    setError(null)
+    try {
+      if (isBackendConfigured) {
+        await convertLead(lead.id)
+        await Promise.all([refresh(), customers.refresh()])
+      } else {
+        await customers.add({
+          name: lead.name,
+          company: lead.company,
+          email: lead.email,
+          phone: lead.phone,
+          plan: 'Starter',
+          mrr: 0,
+          since: today(),
+          health: 'Good',
+          avatarColor: '#2563eb',
+          leadId: lead.id,
+        })
+        await update(lead.id, { status: 'Won' })
+      }
+    } catch (e) {
+      setError(errorMessage(e))
+    }
   }
 
   return (
@@ -291,7 +375,7 @@ export default function Leads() {
         />
         <div className="flex flex-wrap items-center gap-2">
           {niches.length > 0 && (
-            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} w-auto`} aria-label="Niche">
+            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Niche">
               <option value="">All niches</option>
               {niches.map((n) => (
                 <option key={n}>{n}</option>
@@ -299,7 +383,7 @@ export default function Leads() {
             </select>
           )}
           {cities.length > 0 && (
-            <select value={city} onChange={(e) => setCity(e.target.value)} className={`${inputClass} w-auto`} aria-label="Location">
+            <select value={city} onChange={(e) => setCity(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Location">
               <option value="">All locations</option>
               {cities.map((c) => (
                 <option key={c}>{c}</option>
@@ -309,7 +393,7 @@ export default function Leads() {
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as LeadPriority | 'All')}
-            className={`${inputClass} w-auto`}
+            className={`${inputClass} !w-auto`}
             aria-label="Priority"
           >
             {priorities.map((p) => (
@@ -318,7 +402,7 @@ export default function Leads() {
               </option>
             ))}
           </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${inputClass} w-auto`} aria-label="Sort">
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${inputClass} !w-auto`} aria-label="Sort">
             <option value="score">Sort: best score</option>
             <option value="newest">Sort: newest</option>
           </select>
@@ -348,11 +432,7 @@ export default function Leads() {
         ))}
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
-        </p>
-      )}
+      <ErrorNote>{loadError || error}</ErrorNote>
 
       <Card>
         <div className="overflow-x-auto">
@@ -400,14 +480,21 @@ export default function Leads() {
                       </td>
                       <td className="py-3 text-slate-500 dark:text-slate-400">{lead.source}</td>
                       <td className="py-3 text-slate-700 dark:text-slate-300">
-                        {lead.value > 0 ? `$${lead.value.toLocaleString()}` : '-'}
+                        {lead.value > 0 ? money(lead.value) : '-'}
                       </td>
                       <td className="py-3 text-slate-500 dark:text-slate-400">{lead.owner || '-'}</td>
                     </tr>
                     {open && (
                       <tr>
                         <td colSpan={9} className="p-0">
-                          <LeadDetail lead={lead} onPatch={(patch) => patchLead(lead.id, patch)} />
+                          <LeadDetail
+                            lead={lead}
+                            team={team}
+                            isCustomer={customers.data.some((c) => c.leadId === lead.id)}
+                            onPatch={(patch) => patchLead(lead.id, patch)}
+                            onEdit={() => setEditing(lead)}
+                            onConvert={() => convert(lead)}
+                          />
                         </td>
                       </tr>
                     )}
@@ -417,7 +504,7 @@ export default function Leads() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-slate-400">
-                    No leads match your filters.
+                    {loading ? 'Loading...' : loadError ? 'Leads could not be loaded.' : leads.length === 0 ? 'No leads yet. Add your first one.' : 'No leads match your filters.'}
                   </td>
                 </tr>
               )}
@@ -425,6 +512,17 @@ export default function Leads() {
           </table>
         </div>
       </Card>
+
+      {editing && (
+        <RecordDialog
+          title="Edit lead"
+          fields={leadFields}
+          initial={leadToValues(editing)}
+          onSave={(v) => update(editing.id, valuesToLead(v))}
+          onDelete={isAdmin ? () => remove(editing.id) : undefined}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }

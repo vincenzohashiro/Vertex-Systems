@@ -2,9 +2,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 // Home page sections reachable from the nav and footer.
 export const sectionNav = [
+  { id: 'build', label: 'Solutions' },
+  { id: 'systems', label: 'Systems' },
   { id: 'work', label: 'Work' },
-  { id: 'build', label: 'What we build' },
-  { id: 'systems', label: 'Demos' },
+  { id: 'industries', label: 'Industries' },
   { id: 'process', label: 'Process' },
 ]
 

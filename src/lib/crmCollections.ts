@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import { activity as mockActivity } from '../data/activity'
-import { appointments as mockAppointments } from '../data/appointments'
-import { customers as mockCustomers } from '../data/customers'
-import { leads as mockLeads } from '../data/leads'
-import { notes as mockNotes } from '../data/notes'
-import { tasks as mockTasks } from '../data/tasks'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { activity as sampleActivity } from '../data/activity'
+import { appointments as sampleAppointments } from '../data/appointments'
+import { customers as sampleCustomers } from '../data/customers'
+import { leads as sampleLeads } from '../data/leads'
+import { notes as sampleNotes } from '../data/notes'
+import { tasks as sampleTasks } from '../data/tasks'
 import type { ActivityItem, Appointment, Customer, Lead, Note, Task } from '../data/types'
 import { useCrmMode } from './crmMode'
+import { errorMessage } from './errors'
 import { isSupabaseConfigured, supabase } from './supabase'
 
 // Table columns are snake_case; the app's types are camelCase. `with` is a
@@ -30,113 +31,167 @@ function fromRow<T>(row: Record<string, unknown>): T {
 
 function toRow(data: Record<string, unknown>) {
   const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(data)) {
-    if (value !== undefined) out[toSnake(key)] = value
-  }
+  // An explicit undefined means "clear this field".
+  for (const [key, value] of Object.entries(data)) out[toSnake(key)] = value === undefined ? null : value
   return out
 }
 
-// Generic live-collection hook backing every CRM list in the app.
-//
-// PLACEHOLDER MODE: until a real Supabase project is wired up (see
-// .env.example), this returns the local mock data untouched so the demo
-// keeps working with zero setup. Once VITE_SUPABASE_URL and
-// VITE_SUPABASE_ANON_KEY are set, it loads from Postgres and re-fetches
-// whenever a row in the table changes (Supabase Realtime).
-function useLiveCollection<T extends { id: string }>(
-  table: string,
-  orderField: string,
-  fallback: T[],
-  max?: number,
-) {
-  const { demo } = useCrmMode()
-  const [data, setData] = useState<T[]>(fallback)
-  const [loading, setLoading] = useState(isSupabaseConfigured && !demo)
-  const [error, setError] = useState<string | null>(null)
-  const [live, setLive] = useState(false)
+const PAGE_SIZE = 1000 // Supabase returns at most this many rows per request.
 
-  useEffect(() => {
-    // The public demo always shows the bundled sample data.
-    if (!supabase || demo) return
-    const client = supabase
-    let cancelled = false
-
-    const load = async () => {
-      let query = client.from(table).select('*').order(toSnake(orderField), { ascending: false })
-      if (max) query = query.limit(max)
-      const { data: rows, error: loadError } = await query
-      if (cancelled) return
-      if (loadError) {
-        setError(loadError.message)
-      } else {
-        setData((rows ?? []).map((row) => fromRow<T>(row)))
-        setError(null)
-        setLive(true)
-      }
-      setLoading(false)
-    }
-
-    void load()
-
-    // Several components can mount the same table at once, so each hook gets
-    // its own uniquely named channel (re-using a subscribed name throws).
-    const channel = client
-      .channel(`crm-${table}-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table }, () => void load())
-      .subscribe()
-
-    return () => {
-      cancelled = true
-      void client.removeChannel(channel)
-    }
-  }, [table, orderField, max, demo])
-
-  return { data, loading, error, live }
+interface CollectionConfig<T> {
+  table: string
+  orderField: string
+  ascending?: boolean
+  samples: T[]
 }
 
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured (see .env.example).')
-  return supabase
-}
+// One table, in two flavours:
+//  - the real CRM reads and writes Supabase, and never shows sample data;
+//  - the public demo (and a build with no Supabase project) uses an in-memory
+//    copy of src/data that resets on reload.
+function createCollection<T extends { id: string }>({ table, orderField, ascending = false, samples }: CollectionConfig<T>) {
+  let memory = samples
+  const memoryListeners = new Set<() => void>()
+  const setMemory = (next: T[]) => {
+    memory = next
+    memoryListeners.forEach((listener) => listener())
+  }
+  const subscribeMemory = (listener: () => void) => {
+    memoryListeners.add(listener)
+    return () => void memoryListeners.delete(listener)
+  }
 
-function unwrap(result: { error: { message: string } | null }) {
-  if (result.error) throw new Error(result.error.message)
-}
+  return function useCollection(max?: number) {
+    const { demo } = useCrmMode()
+    const client = demo ? null : supabase
+    const sampleRows = useSyncExternalStore(subscribeMemory, () => memory)
+    const [rows, setRows] = useState<T[]>([])
+    const [loading, setLoading] = useState(Boolean(client))
+    const [error, setError] = useState<string | null>(null)
 
-function collectionApi<T extends { id: string }>(table: string) {
-  return {
-    add: async (data: Omit<T, 'id'>) =>
-      unwrap(await requireClient().from(table).insert(toRow(data as Record<string, unknown>))),
-    update: async (id: string, data: Partial<Omit<T, 'id'>>) =>
-      unwrap(
-        await requireClient()
+    const refresh = useCallback(async () => {
+      if (!client) return
+      const all: Record<string, unknown>[] = []
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const to = from + Math.min(PAGE_SIZE, max ?? PAGE_SIZE) - 1
+        const { data, error: loadError } = await client
           .from(table)
-          .update(toRow({ ...data, updatedAt: new Date().toISOString() }))
-          .eq('id', id),
-      ),
-    remove: async (id: string) => unwrap(await requireClient().from(table).delete().eq('id', id)),
+          .select('*')
+          .order(toSnake(orderField), { ascending })
+          .order('id')
+          .range(from, to)
+        if (loadError) {
+          setError(`Couldn't load ${table}. ${errorMessage(loadError)}`)
+          setLoading(false)
+          return
+        }
+        all.push(...data)
+        if (max || data.length < PAGE_SIZE) break
+      }
+      setRows(all.map((row) => fromRow<T>(row)))
+      setError(null)
+      setLoading(false)
+    }, [client, max])
+
+    useEffect(() => {
+      if (!client) return
+      let timer: ReturnType<typeof setTimeout> | undefined
+      // Bulk changes (the prospect finder) arrive one event per row.
+      const refreshSoon = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => void refresh(), 250)
+      }
+      void refresh()
+
+      // Several components can mount the same table at once, so each hook gets
+      // its own uniquely named channel (re-using a subscribed name throws).
+      const channel = client
+        .channel(`crm-${table}-${Math.random().toString(36).slice(2)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table }, refreshSoon)
+        .subscribe()
+      // Catches anything missed while the laptop slept or the network dropped.
+      window.addEventListener('focus', refreshSoon)
+
+      return () => {
+        clearTimeout(timer)
+        window.removeEventListener('focus', refreshSoon)
+        void client.removeChannel(channel)
+      }
+    }, [client, refresh])
+
+    // These reject with a readable message when nothing was saved. Row Level
+    // Security hides forbidden rows instead of failing, so "no rows changed"
+    // has to be treated as a failure too.
+    const add = async (data: Omit<T, 'id'>) => {
+      if (!client) {
+        setMemory([{ ...data, id: crypto.randomUUID() } as unknown as T, ...memory])
+        return
+      }
+      const { error: saveError } = await client.from(table).insert(toRow(data as Record<string, unknown>))
+      if (saveError) throw new Error(errorMessage(saveError))
+      await refresh()
+    }
+
+    const update = async (id: string, patch: Partial<Omit<T, 'id'>>) => {
+      if (!client) {
+        setMemory(memory.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+        return
+      }
+      const { data, error: saveError } = await client
+        .from(table)
+        .update(toRow({ ...patch, updatedAt: new Date().toISOString() }))
+        .eq('id', id)
+        .select('id')
+      if (saveError) throw new Error(errorMessage(saveError))
+      await refresh()
+      if (data.length === 0) throw new Error('Not saved. It may have been deleted, or your access has changed.')
+    }
+
+    const remove = async (id: string) => {
+      if (!client) {
+        setMemory(memory.filter((row) => row.id !== id))
+        return
+      }
+      const { data, error: saveError } = await client.from(table).delete().eq('id', id).select('id')
+      if (saveError) throw new Error(errorMessage(saveError))
+      await refresh()
+      if (data.length === 0) throw new Error('Not deleted. It may already be gone, or only an admin can delete it.')
+    }
+
+    const data = client ? rows : max ? sampleRows.slice(0, max) : sampleRows
+    return { data, loading, error, refresh, add, update, remove }
   }
 }
 
-export const useLeads = () => useLiveCollection<Lead>('leads', 'createdAt', mockLeads)
-export const leadsApi = collectionApi<Lead>('leads')
+export const useLeads = createCollection<Lead>({ table: 'leads', orderField: 'createdAt', samples: sampleLeads })
+export const useCustomers = createCollection<Customer>({ table: 'customers', orderField: 'since', samples: sampleCustomers })
+export const useAppointments = createCollection<Appointment>({
+  table: 'appointments',
+  orderField: 'date',
+  ascending: true,
+  samples: sampleAppointments,
+})
+export const useTasks = createCollection<Task>({
+  table: 'tasks',
+  orderField: 'dueDate',
+  ascending: true,
+  samples: sampleTasks,
+})
+export const useNotes = createCollection<Note>({ table: 'notes', orderField: 'createdAt', samples: sampleNotes })
+export const useActivity = createCollection<ActivityItem>({
+  table: 'activity',
+  orderField: 'timestamp',
+  samples: sampleActivity,
+})
 
-export const useCustomers = () => useLiveCollection<Customer>('customers', 'since', mockCustomers)
-export const customersApi = collectionApi<Customer>('customers')
+/** Creates a customer from a lead and marks the lead Won, as one step (0003_employee_access.sql). */
+export async function convertLead(id: string) {
+  if (!supabase) throw new Error('Supabase is not configured (see .env.example).')
+  const { error } = await supabase.rpc('convert_lead', { lead: id })
+  if (error) throw new Error(errorMessage(error))
+}
 
-export const useAppointments = () => useLiveCollection<Appointment>('appointments', 'date', mockAppointments)
-export const appointmentsApi = collectionApi<Appointment>('appointments')
-
-export const useTasks = () => useLiveCollection<Task>('tasks', 'dueDate', mockTasks)
-export const tasksApi = collectionApi<Task>('tasks')
-
-export const useNotes = () => useLiveCollection<Note>('notes', 'createdAt', mockNotes)
-export const notesApi = collectionApi<Note>('notes')
-
-export const useActivity = (max = 50) => useLiveCollection<ActivityItem>('activity', 'timestamp', mockActivity, max)
-export const activityApi = collectionApi<ActivityItem>('activity')
-
-/** True when edits should be saved to Supabase: configured, and not the public demo. */
+/** True when edits are saved to Supabase: configured, and not the public demo. */
 export function useBackendConfigured() {
   const { demo } = useCrmMode()
   return isSupabaseConfigured && !demo

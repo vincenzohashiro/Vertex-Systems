@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react'
 import { systemTrace } from '../../data/marketing'
 
-// The layers we build, drawn as one signal path. On load a single amber pulse
+// One customer inquiry, drawn as a path through connected systems. On load a single amber pulse
 // runs along it and lights each node in turn (see .trace-* in index.css);
 // with reduced motion everything simply renders lit.
 export default function SystemTrace() {
   const last = systemTrace.length - 1
 
   return (
-    <ol aria-label="The layers we build, from the device to the website" className="relative grid grid-cols-1 lg:grid-cols-6">
+    <ol aria-label="How one customer inquiry moves through connected systems" className="relative grid grid-cols-1 lg:grid-cols-6">
       {/* Horizontal track, dot centre of the first column to the last. */}
       <div aria-hidden className="absolute left-[5px] top-[4.5px] hidden h-[2px] w-[83.333%] lg:block">
         <div className="absolute inset-0 bg-line" />
@@ -25,7 +25,7 @@ export default function SystemTrace() {
             className="trace-node absolute left-0 top-[5px] z-10 block h-[11px] w-[11px] -translate-y-0 rounded-full border-2 border-line bg-paper lg:static lg:mb-5"
           />
           <p className="text-[0.9375rem] font-semibold text-ink">{node.layer}</p>
-          <p className="mt-1 max-w-[30ch] text-sm leading-snug text-muted">{node.proof}</p>
+          <p className="mt-1 max-w-[30ch] text-sm leading-snug text-muted">{node.detail}</p>
         </li>
       ))}
     </ol>

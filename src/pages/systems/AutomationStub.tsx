@@ -38,7 +38,7 @@ const branches: { icon: LucideIcon; label: string; accent: Accent }[] = [
 
 export default function AutomationStub() {
   return (
-    <SystemStubPage
+    <SystemStubPage topic="Business automation"
       title="Automation System"
       tagline="Custom workflows that eliminate repetitive manual work."
       icon={Zap}

@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { BackLink, Panel } from '../../components/marketing/site'
 import CtaButton from '../../components/marketing/CtaButton'
+import { inquiryPath } from '../../data/marketing'
 
 const skillGroups = [
   {
@@ -96,7 +97,7 @@ export default function VincentMangaliliProfile() {
         Automation Specialist · Operations Specialist · Full-Stack Developer
       </p>
 
-      <Panel className="mt-6">
+      <Panel reveal className="mt-6">
         <p className="type-wide text-lg font-[720] text-ink">About</p>
         <p className="mt-3 text-sm leading-relaxed text-muted">
           Automation and Operations Specialist with experience in workflow automation, CRM management, business
@@ -115,7 +116,7 @@ export default function VincentMangaliliProfile() {
         </a>
       </Panel>
 
-      <div className="mt-10">
+      <div data-reveal className="rise mt-10">
         <p className="type-wide text-lg font-[720] text-ink">Technical Skills</p>
         <div className="mt-4 grid grid-cols-1 gap-8 sm:grid-cols-2">
           {skillGroups.map((group) => (
@@ -133,7 +134,7 @@ export default function VincentMangaliliProfile() {
         </div>
       </div>
 
-      <Panel className="mt-8">
+      <Panel reveal className="mt-8">
         <p className="type-wide text-lg font-[720] text-ink">Collaboration Tools</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {tools.map((tool) => (
@@ -147,7 +148,7 @@ export default function VincentMangaliliProfile() {
         </div>
       </Panel>
 
-      <div className="mt-10">
+      <div data-reveal className="rise mt-10">
         <p className="type-wide text-lg font-[720] text-ink">Professional Experience</p>
         <div className="mt-4 space-y-6">
           {experience.map((role) => (
@@ -168,7 +169,7 @@ export default function VincentMangaliliProfile() {
         </div>
       </div>
 
-      <div className="mt-10">
+      <div data-reveal className="rise mt-10">
         <p className="type-wide text-lg font-[720] text-ink">Projects</p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {projects.map((project) => (
@@ -180,7 +181,7 @@ export default function VincentMangaliliProfile() {
         </div>
       </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div data-reveal className="rise mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Panel>
           <p className="type-wide text-lg font-[720] text-ink">Education</p>
           <div className="mt-3 space-y-3 text-sm text-muted">
@@ -205,13 +206,13 @@ export default function VincentMangaliliProfile() {
         </Panel>
       </div>
 
-      <Panel className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Panel reveal className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="type-wide text-lg font-[720] text-ink">Want to work with the team?</p>
-          <p className="mt-1 text-sm text-muted">Reach out through Vertex Systems, no separate handoffs.</p>
+          <p className="mt-1 text-sm text-muted">Reach out through Vertex Systems.</p>
         </div>
-        <CtaButton to="/" state={{ scrollTo: 'contact' }} size="sm" className="shrink-0">
-          Start a Project
+        <CtaButton to={inquiryPath()} size="sm" className="shrink-0">
+          Discuss your project
         </CtaButton>
       </Panel>
     </div>

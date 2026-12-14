@@ -1,17 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import MarketingFooter from './MarketingFooter'
 import MarketingNav from './MarketingNav'
 import { useSiteTheme } from './theme'
+import { useReveal } from './useReveal'
 
 export default function MarketingLayout() {
   const { pathname, state } = useLocation()
   const { theme, toggle } = useSiteTheme()
+  const main = useRef<HTMLElement>(null)
+  useReveal(main)
 
   // HashRouter keeps the old scroll position between pages; start each page
   // at the top unless the link asked for a Home section (Home handles that).
   useEffect(() => {
-    if (!(state as { scrollTo?: string } | null)?.scrollTo) window.scrollTo(0, 0)
+    if (!(state as { scrollTo?: string } | null)?.scrollTo) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, state])
 
   return (
@@ -27,8 +30,10 @@ export default function MarketingLayout() {
         Skip to content
       </a>
       <MarketingNav theme={theme} onToggleTheme={toggle} />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <Outlet />
+      <main ref={main} id="main" tabIndex={-1} className="outline-none">
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
       <MarketingFooter />
     </div>

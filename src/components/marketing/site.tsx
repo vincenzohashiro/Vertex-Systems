@@ -1,8 +1,13 @@
-import type { ReactNode } from 'react'
+import { ArrowRight } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 // Shared building blocks for the public site (everything under .site).
 // The CRM keeps its own components in ../ui.tsx.
+
+/** Stagger position for .rise, .rule-draw and friends: style={stagger({ i: 2 })}. */
+export const stagger = (vars: Record<string, number>) =>
+  Object.fromEntries(Object.entries(vars).map(([key, value]) => [`--${key}`, value])) as CSSProperties
 
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-[1200px] px-6 sm:px-10 ${className}`}>{children}</div>
@@ -23,7 +28,7 @@ export function SectionHeader({
   className?: string
 }) {
   return (
-    <div className={className}>
+    <div data-reveal className={`rise ${className}`}>
       <Tag
         className={`type-wide text-[2.1rem] font-[760] leading-[1.02] sm:text-[2.6rem] ${onInk ? 'text-white' : 'text-ink'}`}
       >
@@ -87,8 +92,22 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 /** White panel for grouped content on paper. */
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-md border border-line bg-surface p-6 ${className}`}>{children}</div>
+export function Panel({
+  children,
+  className = '',
+  reveal = false,
+}: {
+  children: ReactNode
+  className?: string
+  /** Rise in when scrolled to. */
+  reveal?: boolean
+}) {
+  return <div data-reveal={reveal || undefined} className={`${reveal ? 'rise ' : ''}rounded-md border border-line bg-surface p-6 ${className}`}>{children}</div>
+}
+
+/** Arrow that slides in on a hovered .link-row. */
+export function RowArrow({ className = '' }: { className?: string }) {
+  return <ArrowRight aria-hidden size={20} className={`link-arrow text-vblue ${className}`} />
 }
 
 /** Plain-text tags (tools, platforms): a comma-free inline list, not pills. */

@@ -11,25 +11,38 @@ import {
   YAxis,
 } from 'recharts'
 import { useCustomers, useLeads } from '../lib/crmCollections'
-import { Card, StatCard } from '../components/ui'
+import { Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
+import type { Lead } from '../data/types'
+import { useCrmMode } from '../lib/crmMode'
+import { useMoney } from '../lib/format'
 import { DollarSign, TrendingUp, Users, Percent } from 'lucide-react'
 
-const pieColors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#94a3b8']
+const pieColors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#15803d', '#94a3b8']
 
-const monthlyPipeline = [
-  { month: 'Apr', value: 42000 },
-  { month: 'May', value: 51000 },
-  { month: 'Jun', value: 47000 },
-  { month: 'Jul', value: 63000 },
-  { month: 'Aug', value: 71000 },
-  { month: 'Sep', value: 58000 },
-]
+/** Value of leads added in each of the last six months. */
+function pipelineByMonth(leads: Lead[], now: Date) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const month = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
+    const value = leads
+      .filter((l) => {
+        const created = new Date(l.createdAt)
+        return created.getFullYear() === month.getFullYear() && created.getMonth() === month.getMonth()
+      })
+      .reduce((sum, l) => sum + l.value, 0)
+    return { month: month.toLocaleDateString(undefined, { month: 'short' }), value }
+  })
+}
 
 export default function Reports() {
-  const { data: leads } = useLeads()
-  const { data: customers } = useCustomers()
+  const { data: leads, loading: leadsLoading, error: leadsError } = useLeads()
+  const { data: allCustomers, loading: customersLoading, error: customersError } = useCustomers()
+  const { demo } = useCrmMode()
+  const money = useMoney()
+  const customers = allCustomers.filter((c) => c.health !== 'Churned')
+  // The demo's sample leads stop in September 2026.
+  const monthlyPipeline = pipelineByMonth(leads, demo ? new Date(2026, 8, 1) : new Date())
 
-  const leadsByStatus = (['New', 'Contacted', 'Qualified', 'Proposal', 'Lost'] as const).map((status) => ({
+  const leadsByStatus = (['New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost'] as const).map((status) => ({
     status,
     count: leads.filter((l) => l.status === status).length,
   }))
@@ -40,31 +53,44 @@ export default function Reports() {
   }))
 
   const totalMrr = customers.reduce((sum, c) => sum + c.mrr, 0)
-  const wonRate = leads.length
-    ? Math.round(
-        (leads.filter((l) => l.status === 'Proposal' || l.status === 'Qualified').length / leads.length) * 100,
-      )
-    : 0
-  const avgDealSize = leads.length ? Math.round(leads.reduce((sum, l) => sum + l.value, 0) / leads.length) : 0
+  const qualified = leads.filter((l) => ['Qualified', 'Proposal', 'Won'].includes(l.status)).length
+  const qualificationRate = leads.length ? Math.round((qualified / leads.length) * 100) : 0
+  // Leads nobody has priced yet would drag the average toward zero.
+  const priced = leads.filter((l) => l.value > 0)
+  const avgDealSize = priced.length ? Math.round(priced.reduce((sum, l) => sum + l.value, 0) / priced.length) : 0
+
+  // Charts and totals from half-loaded data would look like real results.
+  const loading = leadsLoading || customersLoading
+  const error = leadsError ?? customersError
+  if (loading || error) {
+    return (
+      <>
+        <ErrorNote>{error}</ErrorNote>
+        <EmptyNote loading={loading} error={error}>
+          {null}
+        </EmptyNote>
+      </>
+    )
+  }
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total MRR" value={`$${totalMrr.toLocaleString()}`} icon={DollarSign} accent="emerald" />
-        <StatCard label="Avg Deal Size" value={`$${avgDealSize.toLocaleString()}`} icon={TrendingUp} accent="blue" />
+        <StatCard label="Total MRR" value={money(totalMrr)} icon={DollarSign} accent="emerald" />
+        <StatCard label="Avg Deal Size" value={money(avgDealSize)} icon={TrendingUp} accent="blue" />
         <StatCard label="Active Customers" value={String(customers.length)} icon={Users} accent="amber" />
-        <StatCard label="Qualification Rate" value={`${wonRate}%`} icon={Percent} accent="rose" />
+        <StatCard label="Qualification Rate" value={`${qualificationRate}%`} icon={Percent} accent="rose" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">Pipeline Trend (6 mo)</h2>
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">Value of New Leads (6 mo)</h2>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={monthlyPipeline}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
-              <Tooltip formatter={(v) => `$${Number(v).toLocaleString()}`} />
+              <Tooltip formatter={(v) => money(Number(v))} />
               <Bar dataKey="value" fill="#6366f1" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -100,7 +126,7 @@ export default function Reports() {
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
             <XAxis type="number" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
             <YAxis dataKey="plan" type="category" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={80} />
-            <Tooltip formatter={(v) => `$${Number(v).toLocaleString()}`} />
+            <Tooltip formatter={(v) => money(Number(v))} />
             <Bar dataKey="mrr" fill="#10b981" radius={[0, 6, 6, 0]} />
           </BarChart>
         </ResponsiveContainer>

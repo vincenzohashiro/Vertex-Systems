@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { powerBank, systemDemos } from '../../data/marketing'
+import { brand, inquiryPath, powerBank, systemDemos } from '../../data/marketing'
+import { useAuth } from '../../lib/AuthContext'
 import VertexMark from '../VertexMark'
 import { sectionNav, useGoToSection } from './navigation'
 import { Container } from './site'
@@ -8,6 +9,7 @@ const linkClass = 'text-sm text-slate-400 transition-colors hover:text-white'
 
 export default function MarketingFooter() {
   const goToSection = useGoToSection()
+  const { user } = useAuth()
 
   return (
     <footer className="on-ink bg-band text-slate-300">
@@ -19,8 +21,7 @@ export default function MarketingFooter() {
               <span className="type-wide text-xl font-[750] text-white">Vertex Systems</span>
             </Link>
             <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-slate-400">
-              A two-person studio in the Philippines. Websites, business software and connected devices, built and
-              looked after by the people you talk to.
+              {brand.tagline} {brand.positioning}, based in the Philippines.
             </p>
           </div>
 
@@ -39,20 +40,20 @@ export default function MarketingFooter() {
                   Team
                 </Link>
               </li>
+              <li>
+                <Link to={inquiryPath()} className={linkClass}>
+                  Inquiries
+                </Link>
+              </li>
             </ul>
           </nav>
 
-          <nav aria-label="Case studies and demos" className="md:col-span-4">
-            <p className="text-sm font-semibold text-white">Case studies and demos</p>
+          <nav aria-label="Client work and case study" className="md:col-span-4">
+            <p className="text-sm font-semibold text-white">Built for clients</p>
             <ul className="mt-4 space-y-2.5">
               <li>
                 <Link to={powerBank.path} className={linkClass}>
                   {powerBank.title}
-                </Link>
-              </li>
-              <li>
-                <Link to="/work/zelvaria" className={linkClass}>
-                  Zelvaria
                 </Link>
               </li>
               {systemDemos.map((demo) => (
@@ -63,14 +64,29 @@ export default function MarketingFooter() {
                 </li>
               ))}
             </ul>
+
+            <p className="mt-8 text-sm font-semibold text-white">Case study</p>
+            <ul className="mt-4 space-y-2.5">
+              <li>
+                <Link to="/work/zelvaria" className={linkClass}>
+                  Zelvaria
+                </Link>
+              </li>
+            </ul>
           </nav>
         </div>
 
         <div className="mt-14 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} Vertex Systems</p>
-          <button onClick={() => goToSection('contact')} className="text-left text-slate-400 hover:text-white">
-            Start a project
-          </button>
+          <div className="flex gap-6">
+            {/* The way in for employees. ProtectedRoute asks for a sign-in when needed. */}
+            <Link to="/systems/crm" className="transition-colors hover:text-white">
+              {user ? 'Dashboard' : 'Employees'}
+            </Link>
+            <Link to={inquiryPath()} className="text-slate-400 transition-colors hover:text-white">
+              Discuss your project
+            </Link>
+          </div>
         </div>
       </Container>
     </footer>

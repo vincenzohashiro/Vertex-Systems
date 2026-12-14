@@ -1,7 +1,7 @@
 import CtaButton from '../../components/marketing/CtaButton'
 import DeviceSimulator from '../../components/marketing/DeviceSimulator'
-import { BackLink, Container, SectionHeader, StatusLight } from '../../components/marketing/site'
-import { powerBank } from '../../data/marketing'
+import { BackLink, Container, SectionHeader, stagger, StatusLight } from '../../components/marketing/site'
+import { inquiryPath, powerBank } from '../../data/marketing'
 
 const milestoneState = {
   done: { label: 'Done', dot: 'bg-vblue border-vblue' },
@@ -59,8 +59,8 @@ export default function SmartPowerBankCaseStudy() {
         <Container className="py-24">
           <SectionHeader title={<span id="pb-features">What it does</span>} lede="Eight features, agreed with the client up front." />
           <dl className="mt-12 grid grid-cols-1 gap-x-10 md:grid-cols-2">
-            {powerBank.features.map((feature) => (
-              <div key={feature.name} className="border-t border-line py-6">
+            {powerBank.features.map((feature, i) => (
+              <div key={feature.name} data-reveal style={stagger({ i: i % 2 })} className="rise border-t border-line py-6">
                 <dt className="text-lg font-semibold text-ink">{feature.name}</dt>
                 <dd className="mt-1.5 max-w-[52ch] leading-relaxed text-muted">{feature.description}</dd>
               </div>
@@ -76,16 +76,16 @@ export default function SmartPowerBankCaseStudy() {
             title={<span id="pb-chain">From a fall to a text message</span>}
             lede="Every layer of this is ours: the circuit, the code on the chip, the radio link, the app and the alert."
           />
-          <ol className="relative mt-14 grid grid-cols-1 lg:grid-cols-5">
-            <div aria-hidden className="absolute left-[5px] top-[5px] hidden h-px w-[80%] bg-vblue lg:block" />
+          <ol data-reveal className="relative mt-14 grid grid-cols-1 lg:grid-cols-5">
+            <div aria-hidden className="rule-draw absolute left-[5px] top-[5px] hidden h-px w-[80%] bg-vblue lg:block" />
             {powerBank.chain.map((step, i) => (
-              <li key={step.layer} className={`relative pl-8 lg:pl-0 lg:pr-6 ${i < powerBank.chain.length - 1 ? 'pb-7 lg:pb-0' : ''}`}>
+              <li key={step.layer} style={stagger({ i: i * 2 })} className={`relative pl-8 lg:pl-0 lg:pr-6 ${i < powerBank.chain.length - 1 ? 'pb-7 lg:pb-0' : ''}`}>
                 {i < powerBank.chain.length - 1 && (
-                  <span aria-hidden className="absolute bottom-[-5px] left-[5px] top-[16px] w-px bg-vblue lg:hidden" />
+                  <span aria-hidden className="rule-draw-y absolute bottom-[-5px] left-[5px] top-[16px] w-px bg-vblue lg:hidden" />
                 )}
-                <span aria-hidden className="absolute left-0 top-[5px] z-10 block h-[11px] w-[11px] rounded-full bg-vblue lg:static lg:mb-5" />
-                <p className="font-semibold text-ink">{step.layer}</p>
-                <p className="mt-1 max-w-[30ch] text-sm leading-snug text-muted">{step.detail}</p>
+                <span aria-hidden className="rise absolute left-0 top-[5px] z-10 block h-[11px] w-[11px] rounded-full bg-vblue lg:static lg:mb-5" />
+                <p className="rise font-semibold text-ink">{step.layer}</p>
+                <p className="rise mt-1 max-w-[30ch] text-sm leading-snug text-muted">{step.detail}</p>
               </li>
             ))}
           </ol>
@@ -97,7 +97,7 @@ export default function SmartPowerBankCaseStudy() {
         <Container className="grid grid-cols-1 gap-16 py-24 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <SectionHeader title={<span id="pb-detect">Telling a fall from a bump</span>} />
-            <div className="mt-6 max-w-[58ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted">
+            <div data-reveal className="rise mt-6 max-w-[58ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted">
               <p>
                 A bag dropped on a table and a person falling both make a spike on the motion sensor. What differs is
                 what happens next. The first version of the firmware looks for a spike above 3 g followed by five
@@ -112,9 +112,9 @@ export default function SmartPowerBankCaseStudy() {
           </div>
           <div className="lg:col-span-4 lg:col-start-9">
             <h2 className="type-wide text-[1.5rem] font-[740] text-ink">Inside the device</h2>
-            <ul className="mt-6">
-              {powerBank.hardware.map((part) => (
-                <li key={part} className="border-t border-line py-3 text-ink last:border-b">
+            <ul data-reveal className="mt-6">
+              {powerBank.hardware.map((part, i) => (
+                <li key={part} style={stagger({ i })} className="rise border-t border-line py-3 text-ink last:border-b">
                   {part}
                 </li>
               ))}
@@ -134,7 +134,7 @@ export default function SmartPowerBankCaseStudy() {
             {powerBank.milestones.map((m) => {
               const state = milestoneState[m.state]
               return (
-                <li key={m.title} className="grid grid-cols-[1.25rem_5rem_1fr] gap-x-4 border-t border-line py-6 sm:grid-cols-[1.25rem_7rem_1fr_8rem]">
+                <li key={m.title} data-reveal className="rise grid grid-cols-[1.25rem_5rem_1fr] gap-x-4 border-t border-line py-6 sm:grid-cols-[1.25rem_7rem_1fr_8rem]">
                   <span aria-hidden className={`mt-1.5 block h-[11px] w-[11px] rounded-full border-2 ${state.dot}`} />
                   <span className="type-narrow text-lg font-[600] text-ink">{m.date}</span>
                   <div>
@@ -158,8 +158,8 @@ export default function SmartPowerBankCaseStudy() {
               We take hardware ideas from a parts list to a working device with its own app.
             </p>
           </div>
-          <CtaButton to="/" state={{ scrollTo: 'contact' }}>
-            Start a project
+          <CtaButton to={inquiryPath('Connected device')}>
+            Discuss your project
           </CtaButton>
         </Container>
       </section>

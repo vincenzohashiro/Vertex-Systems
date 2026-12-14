@@ -1,4 +1,4 @@
-export type LeadStatus = 'New' | 'Contacted' | 'Qualified' | 'Proposal' | 'Lost'
+export type LeadStatus = 'New' | 'Contacted' | 'Qualified' | 'Proposal' | 'Won' | 'Lost'
 export type LeadPriority = 'Low' | 'Medium' | 'High'
 
 // One line of the prospect score, so a human can see *why* a lead scored what
@@ -41,6 +41,8 @@ export interface Lead {
   // Set on manually-added leads (the Add Lead page) to flag how soon the
   // assistant working the Leads page should reach out.
   priority?: LeadPriority
+  /** What the person wrote on the website's inquiry form. */
+  message?: string
 }
 
 export interface Customer {
@@ -54,6 +56,8 @@ export interface Customer {
   since: string
   health: 'Good' | 'At Risk' | 'Churned'
   avatarColor: string
+  /** The lead this customer was converted from. */
+  leadId?: string
 }
 
 export type AppointmentType = 'Call' | 'Demo' | 'Meeting' | 'Follow-up'
@@ -76,7 +80,7 @@ export interface Task {
   title: string
   relatedTo: string
   priority: TaskPriority
-  dueDate: string
+  dueDate?: string
   done: boolean
   assignee: string
 }

@@ -175,6 +175,219 @@
     trace-node-settle 0.8s ease-out calc(0.9s + var(--i) * 0.48s) forwards;
 }
 
+/* ---- Motion on the public site --------------------------------------------
+   Entrances play once, when useReveal marks their data-reveal container as
+   seen. --col and --i stagger them. Everything the visitor triggers is a
+   transition, so a second click or hover retargets instead of restarting. */
+.site {
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.45s var(--ease-settle);
+}
+
+.menu-enter {
+  animation: page-enter 0.2s var(--ease-settle);
+}
+
+.rise {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.6s var(--ease-settle),
+    transform 0.6s var(--ease-settle);
+  transition-delay: calc(var(--col, 0) * 100ms + var(--i, 0) * 60ms);
+}
+
+.rise[data-seen],
+[data-seen] .rise {
+  opacity: 1;
+  transform: none;
+}
+
+/* Lines that draw themselves: section rules, flow lines, underlines, meters. */
+.rule-draw,
+.rule-draw-y {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--ease-settle) calc(var(--col, 0) * 100ms + var(--i, 0) * 60ms);
+}
+
+.rule-draw-y {
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+[data-seen] .rule-draw,
+[data-seen] .rule-draw-y {
+  transform: none;
+}
+
+.meter {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1s var(--ease-settle) calc(0.2s + var(--i, 0) * 80ms);
+}
+
+[data-seen] .meter {
+  transform: scaleX(var(--value));
+}
+
+/* Main nav: the underline marks the hovered link and the section in view. */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 2px;
+  background-color: var(--color-vblue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-settle);
+}
+
+.nav-link[aria-current]::after {
+  transform: scaleX(1);
+}
+
+/* Linked rows: the hairline above turns blue from the left and an arrow
+   arrives. In Solutions, picking an example also lights rows in order
+   (--step) and quiets the rest. */
+.link-row {
+  position: relative;
+  transition: opacity 0.25s ease;
+}
+
+.link-row::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background-color: var(--color-vblue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-settle);
+}
+
+.link-arrow {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s var(--ease-settle);
+}
+
+.link-row:not(.is-lit):focus-visible .link-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.link-row.is-quiet {
+  opacity: 0.45;
+}
+
+.link-row.is-quiet:focus-visible {
+  opacity: 1;
+}
+
+.link-row.is-lit::before {
+  transform: scaleX(1);
+  transition-duration: 0.5s;
+  transition-delay: calc(var(--step) * 180ms);
+}
+
+.sol-rule-lit {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-settle);
+}
+
+.sol-rule-lit.is-lit {
+  transform: scaleX(1);
+}
+
+.sol-step {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.link-row.is-lit .sol-step {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s var(--ease-settle) calc(var(--step) * 180ms),
+    transform 0.3s var(--ease-settle) calc(var(--step) * 180ms);
+}
+
+.sol-caption {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s;
+}
+
+.sol-caption.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.shot img {
+  transition: transform 0.6s var(--ease-settle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover::after,
+  .link-row:hover::before {
+    transform: scaleX(1);
+  }
+
+  .link-row.is-quiet:hover {
+    opacity: 1;
+  }
+
+  .link-row:not(.is-lit):hover .link-arrow {
+    opacity: 1;
+    transform: none;
+  }
+
+  .shot:hover img {
+    transform: scale(1.025);
+  }
+}
+
+/* No hover to reveal it: keep the arrow visible so rows read as links. */
+@media (hover: none) {
+  .link-row:not(.is-lit) .link-arrow {
+    opacity: 0.5;
+    transform: none;
+  }
+}
+
+/* Printing must not depend on having scrolled. */
+@media print {
+  .rise,
+  .rule-draw,
+  .rule-draw-y {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Device simulator: the status light blinks while a countdown runs. */
 @keyframes led-blink {
   50% {
@@ -320,6 +533,35 @@ body {
   .tilt-card {
     transition: none;
     transform: none !important;
+  }
+
+  /* Public site: short fades stay, movement goes. */
+  .page-enter,
+  .menu-enter {
+    animation: none;
+  }
+
+  .rise,
+  .rule-draw,
+  .rule-draw-y {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .meter,
+  .nav-link::after,
+  .link-row::before,
+  .link-row.is-lit::before,
+  .sol-rule-lit,
+  .shot img {
+    transition: none;
+  }
+
+  .link-arrow,
+  .sol-step,
+  .shot:hover img {
+    transform: none;
   }
 
   .trace-line,

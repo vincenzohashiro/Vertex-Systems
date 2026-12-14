@@ -1,6 +1,6 @@
 import CtaButton from '../../components/marketing/CtaButton'
-import { BackLink, Container, SectionHeader } from '../../components/marketing/site'
-import { flagshipProject } from '../../data/marketing'
+import { BackLink, Container, SectionHeader, stagger } from '../../components/marketing/site'
+import { flagshipProject, inquiryPath } from '../../data/marketing'
 import { assetPath } from '../../lib/assetPath'
 
 const paymentFlow = ['Customer', 'Purchase', 'PayMongo', 'Application', 'Database and account state']
@@ -57,7 +57,7 @@ export default function ZelvariaCaseStudy() {
       <section aria-labelledby="zv-role">
         <Container className="grid grid-cols-1 gap-12 py-24 lg:grid-cols-12 lg:gap-10">
           <SectionHeader className="lg:col-span-5" title={<span id="zv-role">What we built, and why</span>} />
-          <div className="max-w-[60ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted lg:col-span-7">
+          <div data-reveal className="rise max-w-[60ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted lg:col-span-7">
             <p>{flagshipProject.role}</p>
             <p>{flagshipProject.whyItMatters}</p>
           </div>
@@ -72,7 +72,7 @@ export default function ZelvariaCaseStudy() {
           />
           <ol className="mt-12">
             {flagshipProject.architecture.map((step, i) => (
-              <li key={step} className="grid grid-cols-[3rem_1fr] items-baseline border-t border-line py-4">
+              <li key={step} data-reveal className="rise grid grid-cols-[3rem_1fr] items-baseline border-t border-line py-4">
                 <span className="type-narrow text-2xl font-[600] text-vblue">{i + 1}</span>
                 <span className="text-lg text-ink">{step}</span>
               </li>
@@ -85,8 +85,8 @@ export default function ZelvariaCaseStudy() {
         <Container className="py-24">
           <SectionHeader title={<span id="zv-int">What it connects to</span>} />
           <dl className="mt-12 grid grid-cols-1 gap-x-10 md:grid-cols-2">
-            {flagshipProject.integrations.map((node) => (
-              <div key={node.title} className="border-t border-line py-6">
+            {flagshipProject.integrations.map((node, i) => (
+              <div key={node.title} data-reveal style={stagger({ i: i % 2 })} className="rise border-t border-line py-6">
                 <dt className="text-lg font-semibold text-ink">{node.title}</dt>
                 <dd className="mt-1.5 text-muted">{node.description}</dd>
               </div>
@@ -94,9 +94,9 @@ export default function ZelvariaCaseStudy() {
           </dl>
 
           <h3 className="mt-16 text-lg font-semibold text-ink">A purchase, end to end</h3>
-          <ol className="mt-4 flex flex-wrap gap-x-2 gap-y-2 text-ink">
+          <ol data-reveal className="mt-4 flex flex-wrap gap-x-2 gap-y-2 text-ink">
             {paymentFlow.map((step, i) => (
-              <li key={step} className="flex items-center gap-2">
+              <li key={step} style={stagger({ i: i * 2 })} className="rise flex items-center gap-2">
                 <span className="rounded-[4px] border border-line bg-surface px-3 py-2 text-sm">{step}</span>
                 {i < paymentFlow.length - 1 && (
                   <span aria-hidden className="text-vblue">
@@ -117,8 +117,8 @@ export default function ZelvariaCaseStudy() {
               We build the database, payments and integrations behind it too.
             </p>
           </div>
-          <CtaButton to="/" state={{ scrollTo: 'contact' }}>
-            Start a project
+          <CtaButton to={inquiryPath('Custom software')}>
+            Discuss your project
           </CtaButton>
         </Container>
       </section>

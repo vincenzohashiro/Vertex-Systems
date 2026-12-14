@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, Navigate, Link } from 'react-router-dom'
 import VertexMark from '../components/VertexMark'
 import { useAuth } from '../lib/AuthContext'
+import { errorMessage } from '../lib/errors'
 
 export default function Login() {
   const { user, signIn } = useAuth()
@@ -22,10 +23,10 @@ export default function Login() {
     setError('')
     setSubmitting(true)
     try {
-      await signIn(email, password)
+      await signIn(email.trim(), password)
       navigate('/systems/crm', { replace: true })
-    } catch {
-      setError('Invalid email or password.')
+    } catch (err) {
+      setError(errorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -46,8 +47,10 @@ export default function Login() {
         <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">Access the CRM dashboard.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Email</label>
+            <label htmlFor="login-email" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Email</label>
             <input
+              id="login-email"
+              autoComplete="username"
               type="email"
               required
               value={email}
@@ -56,8 +59,10 @@ export default function Login() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
+            <label htmlFor="login-password" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
             <input
+              id="login-password"
+              autoComplete="current-password"
               type="password"
               required
               value={password}
@@ -78,8 +83,7 @@ export default function Login() {
           No access yet?{' '}
           <Link to="/systems/crm/register" className="text-blue-600 hover:underline dark:text-blue-400">
             Create an account
-          </Link>{' '}
-          — a team member will need to approve it.
+          </Link>. An admin has to approve it.
         </p>
       </div>
     </div>

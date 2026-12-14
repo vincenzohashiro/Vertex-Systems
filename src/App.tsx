@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './lib/AuthContext'
 import { CrmModeContext, DEMO_CRM, REAL_CRM } from './lib/crmMode'
 import Home from './pages/marketing/Home'
+import Inquiries from './pages/marketing/Inquiries'
 import ZelvariaCaseStudy from './pages/marketing/ZelvariaCaseStudy'
 import SmartPowerBankCaseStudy from './pages/marketing/SmartPowerBankCaseStudy'
 import BookingStub from './pages/systems/BookingStub'
@@ -12,6 +13,7 @@ import OperationsStub from './pages/systems/OperationsStub'
 import AutomationStub from './pages/systems/AutomationStub'
 import PosStub from './pages/systems/PosStub'
 import TeamIndex from './pages/team/TeamIndex'
+import JasonSemenseProfile from './pages/team/JasonSemenseProfile'
 import JohnDelacruzProfile from './pages/team/JohnDelacruzProfile'
 import VincentMangaliliProfile from './pages/team/VincentMangaliliProfile'
 import Dashboard from './pages/Dashboard'
@@ -26,10 +28,11 @@ import Reports from './pages/Reports'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Team from './pages/Team'
+import TimeTracker from './pages/TimeTracker'
 
-// The CRM's pages, mounted under a base path. Team (account approval) only
-// exists in the real CRM.
-function crmPages(base: string, includeTeam: boolean) {
+// The CRM's pages, mounted under a base path. Time and Team need real accounts,
+// so they only exist in the real CRM.
+function crmPages(base: string, realCrm: boolean) {
   const pages = [
     { path: '', element: <Dashboard /> },
     { path: '/leads', element: <Leads /> },
@@ -40,7 +43,12 @@ function crmPages(base: string, includeTeam: boolean) {
     { path: '/notes', element: <Notes /> },
     { path: '/activity', element: <ActivityPage /> },
     { path: '/reports', element: <Reports /> },
-    ...(includeTeam ? [{ path: '/team', element: <Team /> }] : []),
+    ...(realCrm
+      ? [
+          { path: '/time', element: <TimeTracker /> },
+          { path: '/team', element: <Team /> },
+        ]
+      : []),
   ]
   return pages.map((page) => <Route key={page.path} path={`${base}${page.path}`} element={page.element} />)
 }
@@ -52,6 +60,7 @@ export default function App() {
         <Routes>
           <Route element={<MarketingLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/inquiries" element={<Inquiries />} />
             <Route path="/work/zelvaria" element={<ZelvariaCaseStudy />} />
             <Route path="/work/smart-power-bank" element={<SmartPowerBankCaseStudy />} />
             <Route path="/systems/booking" element={<BookingStub />} />
@@ -61,6 +70,7 @@ export default function App() {
             <Route path="/team" element={<TeamIndex />} />
             <Route path="/team/john-peterson-delacruz" element={<JohnDelacruzProfile />} />
             <Route path="/team/jamaica-faith-betita" element={<Navigate to="/team/john-peterson-delacruz" replace />} />
+            <Route path="/team/jason-semense" element={<JasonSemenseProfile />} />
             <Route path="/team/vincent-mangalili" element={<VincentMangaliliProfile />} />
           </Route>
 

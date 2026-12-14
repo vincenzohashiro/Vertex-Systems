@@ -9,7 +9,8 @@ import {
 } from 'lucide-react'
 import { useActivity } from '../lib/crmCollections'
 import type { ActivityType } from '../data/types'
-import { Card } from '../components/ui'
+import { Card, EmptyNote, ErrorNote } from '../components/ui'
+import { formatDateTime } from '../lib/format'
 
 const icons: Record<ActivityType, LucideIcon> = {
   lead: UserPlus,
@@ -30,9 +31,15 @@ const colors: Record<ActivityType, string> = {
 }
 
 export default function ActivityPage() {
-  const { data: activity } = useActivity()
+  const { data: activity, loading, error } = useActivity(200)
   return (
     <Card>
+      <ErrorNote>{error}</ErrorNote>
+      {activity.length === 0 && (
+        <EmptyNote loading={loading} error={error}>
+          No activity yet. Changes your team makes will show up here.
+        </EmptyNote>
+      )}
       <ul className="space-y-5">
         {activity.map((item) => {
           const Icon = icons[item.type]
@@ -44,7 +51,7 @@ export default function ActivityPage() {
               <div>
                 <p className="text-sm text-slate-800 dark:text-slate-200">{item.message}</p>
                 <p className="text-xs text-slate-400">
-                  {item.actor} · {item.timestamp}
+                  {item.actor} · {formatDateTime(item.timestamp)}
                 </p>
               </div>
             </li>

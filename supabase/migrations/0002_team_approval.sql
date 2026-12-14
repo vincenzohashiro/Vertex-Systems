@@ -1,7 +1,9 @@
 -- Approval-gated registration.
 --
 -- Run in the Supabase SQL Editor (SQL Editor -> New query -> paste -> Run)
--- AFTER 0001_crm.sql. Safe to re-run.
+-- AFTER 0001_crm.sql, and follow it with 0003_employee_access.sql, which
+-- replaces the "first account becomes admin" rule below. If you ever re-run
+-- this file, re-run 0003 after it.
 --
 -- Problem this solves: the site is public and the anon key is public by
 -- design, so if anyone can sign up and instantly read/write every lead and

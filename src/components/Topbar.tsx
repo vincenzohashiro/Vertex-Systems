@@ -1,16 +1,25 @@
-import { Search, Bell, LogOut } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { useCrmMode } from '../lib/crmMode'
+import { useMe } from '../lib/team'
 
-export default function Topbar({ title }: { title: string }) {
+export default function Topbar({ title, onMenu }: { title: string; onMenu: () => void }) {
+  const me = useMe()
   const { user, configured: supabaseConfigured, signOut } = useAuth()
   const { demo } = useCrmMode()
   const configured = supabaseConfigured && !demo
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 dark:border-slate-800 dark:bg-slate-900">
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-3">
+        <button
+          onClick={onMenu}
+          aria-label="Open menu"
+          className="-ml-1 rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800"
+        >
+          <Menu size={20} />
+        </button>
         <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h1>
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -30,24 +39,7 @@ export default function Topbar({ title }: { title: string }) {
         </span>
       </div>
       <div className="flex items-center gap-4">
-        <div className="relative hidden sm:block">
-          <Search
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="text"
-            placeholder="Search..."
-            className="w-56 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 transition-colors focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
-          />
-        </div>
-        <button className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
-          <Bell size={18} />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-rose-500" />
-        </button>
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-medium text-white">
-          {user?.email ? user.email.slice(0, 2).toUpperCase() : 'JL'}
-        </div>
+        <span className="hidden max-w-[14rem] truncate text-sm text-slate-600 sm:block dark:text-slate-300">{me.name}</span>
         {demo && (
           <Link
             to="/"
@@ -61,6 +53,7 @@ export default function Topbar({ title }: { title: string }) {
             onClick={() => signOut()}
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut size={18} />
           </button>

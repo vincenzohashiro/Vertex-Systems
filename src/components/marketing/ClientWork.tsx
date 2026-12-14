@@ -1,6 +1,5 @@
 import { clientWork, flagshipProject } from '../../data/marketing'
 import { assetPath } from '../../lib/assetPath'
-import FeaturedDevice from './FeaturedDevice'
 import { Container, SectionHeader, TextLink, ToolList } from './site'
 
 interface WorkRow {
@@ -35,30 +34,36 @@ const rows: WorkRow[] = [
   },
 ]
 
-const offline = clientWork.filter((p) => p.status !== 'live')
-
 export default function ClientWork() {
   return (
-    <section id="work" aria-labelledby="work-title" className="scroll-mt-16">
-      <FeaturedDevice />
-
+    <section id="work" aria-labelledby="work-title" className="scroll-mt-16 border-t border-line">
       <Container className="py-24">
         <SectionHeader
-          title={<span id="work-title">Websites and software in use today</span>}
-          lede="Live work for real businesses, plus one platform we built for ourselves to push the full stack."
+          title={<span id="work-title">Work in use today</span>}
+          lede="Booking, lead handling and reporting for real businesses, plus one full-stack platform of our own."
         />
 
         <ul className="mt-14">
           {rows.map((row) => (
-            <li key={row.title} className="grid grid-cols-1 gap-6 border-t border-line py-10 lg:grid-cols-12 lg:gap-10">
+            <li key={row.title} data-reveal className="rise grid grid-cols-1 gap-6 border-t border-line py-10 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-5">
                 {row.screenshot ? (
-                  <img
-                    src={assetPath(row.screenshot)}
-                    alt={`${row.title}, home page`}
-                    loading="lazy"
-                    className="aspect-[16/10] w-full rounded-[4px] border border-line bg-surface object-cover object-top"
-                  />
+                  // The same link as "Visit the site" below, so keyboards and screen readers skip this one.
+                  <a
+                    href={row.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={-1}
+                    aria-hidden
+                    className="shot block aspect-[16/10] overflow-hidden rounded-[4px] border border-line bg-surface"
+                  >
+                    <img
+                      src={assetPath(row.screenshot)}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </a>
                 ) : (
                   <div className="aspect-[16/10] w-full rounded-[4px] border border-dashed border-line" />
                 )}
@@ -80,19 +85,6 @@ export default function ClientWork() {
             </li>
           ))}
         </ul>
-
-        {offline.length > 0 && (
-          <p className="border-t border-line pt-8 text-sm text-muted">
-            Not shown while offline:{' '}
-            {offline.map((p, i) => (
-              <span key={p.title}>
-                {p.title}
-                {p.title === 'Cruzader TKD' && ', a site for a local taekwondo school, being redeployed'}
-                {i < offline.length - 1 ? '; ' : '.'}
-              </span>
-            ))}
-          </p>
-        )}
       </Container>
     </section>
   )

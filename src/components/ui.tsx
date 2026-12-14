@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import { Pencil, Plus, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -53,6 +53,7 @@ const badgeColors: Record<string, string> = {
   Contacted: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   Qualified: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
   Proposal: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  Won: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   Lost: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
   // customer health
   Good: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
@@ -76,5 +77,58 @@ export function Badge({ children }: { children: string }) {
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${color}`}>
       {children}
     </span>
+  )
+}
+
+export function ErrorNote({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return (
+    <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+      {children}
+    </p>
+  )
+}
+
+/** Shown in place of a list that is loading or empty. Shows nothing when there's an error instead. */
+export function EmptyNote({ loading, error, children }: { loading: boolean; error: string | null; children: ReactNode }) {
+  if (error) return null
+  return <p className="py-6 text-center text-sm text-slate-400">{loading ? 'Loading...' : children}</p>
+}
+
+export function SearchInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <input
+      type="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={`${label}...`}
+      aria-label={label}
+      className="w-full min-w-0 max-w-sm rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+    />
+  )
+}
+
+export function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+    >
+      <Plus size={15} />
+      {children}
+    </button>
+  )
+}
+
+export function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={`Edit ${label}`}
+      title="Edit"
+      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+    >
+      <Pencil size={14} />
+    </button>
   )
 }

@@ -2,9 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Brand
+
+Tagline: "We build the systems behind modern businesses." Core message: businesses don't just need more software, they need systems that work together. Position Vertex as a software engineering and business automation company, not a web agency. Don't state a team size: the company scales along with its clients. Calls to action are "Discuss your project" and "Explore our solutions". Shared wording, services and industries live in `src/data/marketing.ts`; industries are markets served, not a claim about past clients.
+
 ## What this repo is
 
-The Vertex Systems company website: a marketing site (`/`) for a small business-systems/automation/software-development agency, with a working CRM demo (`/systems/crm/*`) and three lightweight system-demo preview pages (`/systems/booking`, `/systems/operations`, `/systems/automation`) built in. Single Vite/React SPA on the frontend, hosted statically on GitHub Pages (custom domain `vertex-systems.online`, see `public/CNAME`). The CRM's backend is **Supabase** (Postgres + Auth + Realtime); the marketing site and preview pages are fully static. A scheduled GitHub Actions job (the **prospect finder**) discovers and scores outreach leads and writes them into the CRM's Leads table. Emails to prospects are sent manually by a human — the system only delivers leads.
+The Vertex Systems company website: a marketing site (`/`) for a software engineering and business automation company, with a working CRM demo (`/systems/crm/*`) and three lightweight system-demo preview pages (`/systems/booking`, `/systems/operations`, `/systems/automation`) built in. Single Vite/React SPA on the frontend, hosted statically on GitHub Pages (custom domain `vertex-systems.online`, see `public/CNAME`). The CRM's backend is **Supabase** (Postgres + Auth + Realtime); the marketing site and preview pages are fully static. A scheduled GitHub Actions job (the **prospect finder**) discovers and scores outreach leads and writes them into the CRM's Leads table. Emails to prospects are sent manually by a human — the system only delivers leads.
 
 There is no test runner. The prospect finder's scoring rubric has a fixture-based check: `npm run find-leads:check`.
 
@@ -42,7 +46,7 @@ Single `HashRouter` (`.../#/...`) with three route groups:
 
 ### CRM data layer: Supabase-optional by design
 
-`src/lib/crmCollections.ts` exports one hook per collection (`useLeads`, `useCustomers`, `useAppointments`, `useTasks`, `useNotes`, `useActivity`) plus a matching `*Api` object (`add`/`update`/`remove`), all built on a generic `useLiveCollection` helper. Each hook **falls back to the static mock data in `src/data/*.ts` whenever `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are unset**, and only loads from Postgres (and subscribes to Supabase Realtime, re-fetching on any change) once a real project is configured (`isBackendConfigured` / `isSupabaseConfigured` in `src/lib/supabase.ts`, where `supabase` is `null` when unconfigured). `src/lib/AuthContext.tsx` mirrors this: `ProtectedRoute` renders its children unguarded when Supabase isn't configured, so the CRM is always browsable with zero setup. **Any change to CRM data logic must preserve this fallback** — it's the intended "run instantly, connect a real backend later" behavior, not a stopgap to clean up.
+`src/lib/crmCollections.ts` exports one hook per collection (`useLeads`, `useCustomers`, `useAppointments`, `useTasks`, `useNotes`, `useActivity`). Each returns `{ data, loading, error, refresh, add, update, remove }`. In the real CRM (`/systems/crm`) they read and write Supabase and **never show sample data**: a failed load is an error, not a fallback. In the public demo (`/demo/crm`), or when `VITE_SUPABASE_*` is unset, they use an in-memory copy of `src/data/*.ts` that resets on reload. Both modes share the same pages, so test changes in both. Writes throw a readable message on failure; RLS hides forbidden rows instead of erroring, so zero affected rows counts as a failure.
 
 App types are camelCase, table columns snake_case; `crmCollections.ts` maps them shallowly (`with` <-> `with_name`, Postgres nulls become absent fields). jsonb columns (`score_breakdown`, `signals`) keep their own camelCase keys untouched. Add a column by editing `supabase/migrations/` (add a new numbered file; the user runs it in the Supabase SQL editor) **and** the type in `src/data/types.ts`.
 
@@ -50,7 +54,7 @@ App types are camelCase, table columns snake_case; `crmCollections.ts` maps them
 
 ### CRM backend security model (Supabase)
 
-The site is public and the anon key ships in the JS bundle, so **Row Level Security is on for every table** and the only policy allows `authenticated` users. This is only safe because public sign-ups are turned off in Supabase Auth and team logins are created by hand — never re-enable sign-ups. The `service_role` key bypasses RLS: it lives only in GitHub Actions secrets / a local shell, and must **never** be put in a `VITE_` variable or committed. The repo is public: never commit lead data or secrets.
+The site is public and the anon key ships in the JS bundle, so **Row Level Security is on for every table**. Anyone can register, but a new account is a `pending` row in `team_members` with no access until an admin approves it. The first admin is set by hand in the SQL Editor (see README). Employees can read, add and edit; only admins delete leads/customers or manage accounts. Those rules live in `supabase/migrations/0003_employee_access.sql`; hiding a button is never the protection. The activity log is written by database triggers, not the app. The `service_role` key bypasses RLS: it lives only in GitHub Actions secrets / a local shell, and must **never** be put in a `VITE_` variable or committed. The repo is public: never commit lead data or secrets.
 
 ### Prospect finder (`scripts/prospect-finder/`, `.github/workflows/find-leads.yml`)
 

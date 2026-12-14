@@ -1,110 +1,110 @@
 import type { User } from '@supabase/supabase-js'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { errorMessage } from './errors'
 import { isSupabaseConfigured, supabase } from './supabase'
 
-export type TeamStatus = 'pending' | 'approved' | null
+export interface TeamMember {
+  id: string
+  fullName: string
+  role: 'admin' | 'employee'
+  status: 'pending' | 'approved'
+}
 
 interface AuthContextValue {
   user: User | null
   loading: boolean
   configured: boolean
-  /** null while unknown/loading, otherwise whether this account can see CRM data (see 0002_team_approval.sql). */
-  teamStatus: TeamStatus
+  /** This account's row in team_members; null until it has loaded (see 0003_employee_access.sql). */
+  member: TeamMember | null
+  /** Set when the access check itself failed, as opposed to access being pending. */
+  accessError: string | null
+  recheckAccess: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
-  /** Returns true if a confirmation email was sent and no session exists yet. */
-  signUp: (email: string, password: string) => Promise<{ needsEmailConfirmation: boolean }>
+  /** needsEmailConfirmation is true if a confirmation email was sent and no session exists yet. */
+  signUp: (fullName: string, email: string, password: string) => Promise<{ needsEmailConfirmation: boolean }>
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+async function fetchMember(user: User): Promise<TeamMember> {
+  const client = supabase!
+  const read = () =>
+    client.from('team_members').select('id, full_name, role, status').eq('id', user.id).maybeSingle()
+  let { data, error } = await read()
+  if (!error && !data) {
+    // Normally the database adds this row at registration. It's missing only if
+    // an admin removed the account, in which case it goes back to pending.
+    await client.from('team_members').insert({ id: user.id, email: user.email ?? '' })
+    ;({ data, error } = await read())
+  }
+  if (error) throw error
+  if (!data) throw new Error("Your account isn't set up for the CRM yet. Ask your admin.")
+  return { id: data.id, fullName: data.full_name, role: data.role, status: data.status }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  // PLACEHOLDER MODE: without a real Supabase project configured, skip auth
-  // entirely so the demo is reachable with zero setup (see .env.example).
+  // Without a Supabase project configured there is no auth at all (see .env.example).
   const [loading, setLoading] = useState(isSupabaseConfigured)
-  const [teamStatus, setTeamStatus] = useState<TeamStatus>(null)
+  const [member, setMember] = useState<TeamMember | null>(null)
+  const [accessError, setAccessError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!supabase) return
-    let cancelled = false
-
-    void supabase.auth.getSession().then(({ data }) => {
-      if (cancelled) return
-      setUser(data.session?.user ?? null)
-      setLoading(false)
-    })
-
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+      const next = session?.user ?? null
+      // Supabase re-emits the session on every tab focus; keep the same object
+      // so that doesn't look like a new sign-in.
+      setUser((current) => (current?.id === next?.id ? current : next))
       setLoading(false)
     })
-
-    return () => {
-      cancelled = true
-      data.subscription.unsubscribe()
-    }
+    return () => data.subscription.unsubscribe()
   }, [])
 
-  // Whenever a session appears, make sure this account has a team_members
-  // row (creating one if this is their first sign-in since registering —
-  // see the auto-approve-the-first-ever-row trigger in 0002_team_approval.sql)
-  // and track whether they're actually allowed to see CRM data yet.
-  useEffect(() => {
-    if (!supabase || !user) {
-      setTeamStatus(null)
-      return
-    }
-    let cancelled = false
-    const client = supabase
-
-    const ensureRow = async () => {
-      const { data: existing } = await client.from('team_members').select('status').eq('id', user.id).maybeSingle()
-      if (cancelled) return
-      if (existing) {
-        setTeamStatus(existing.status as TeamStatus)
-        return
-      }
-      const { data: inserted, error } = await client
-        .from('team_members')
-        .insert({ id: user.id, email: user.email ?? '' })
-        .select('status')
-        .single()
-      if (cancelled) return
-      if (error) {
-        // Most likely a race (two tabs signing in for the first time at once)
-        // inserted the row already — re-read it instead of failing.
-        const { data: retry } = await client.from('team_members').select('status').eq('id', user.id).maybeSingle()
-        if (!cancelled) setTeamStatus((retry?.status as TeamStatus) ?? null)
-        return
-      }
-      setTeamStatus(inserted.status as TeamStatus)
-    }
-
-    void ensureRow()
-    return () => {
-      cancelled = true
+  const recheckAccess = useCallback(async () => {
+    if (!user) return
+    try {
+      setMember(await fetchMember(user))
+      setAccessError(null)
+    } catch (error) {
+      setAccessError(errorMessage(error))
     }
   }, [user])
+
+  // Also on focus, so an approval or a removal applies without signing in again.
+  useEffect(() => {
+    if (!user) return
+    const check = () => void recheckAccess()
+    check()
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [user, recheckAccess])
 
   const value: AuthContextValue = {
     user,
     loading,
     configured: isSupabaseConfigured,
-    teamStatus,
+    // Never apply one account's access to another after switching users.
+    member: member?.id === user?.id ? member : null,
+    accessError,
+    recheckAccess,
     signIn: async (email, password) => {
       if (!supabase) return
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
     },
-    signUp: async (email, password) => {
+    signUp: async (fullName, email, password) => {
       if (!supabase) return { needsEmailConfirmation: false }
-      const { data, error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } })
       if (error) throw error
       return { needsEmailConfirmation: !data.session }
     },
     signOut: async () => {
-      await supabase?.auth.signOut()
+      // 'local' still signs this browser out when the server can't be reached.
+      await supabase?.auth.signOut({ scope: 'local' })
+      setMember(null)
+      setAccessError(null)
     },
   }
 

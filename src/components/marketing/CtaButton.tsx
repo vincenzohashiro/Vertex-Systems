@@ -38,7 +38,7 @@ interface CtaButtonProps {
   className?: string
   /** Renders as a react-router Link to an in-app route. */
   to?: string
-  /** Router state for `to`, e.g. { scrollTo: 'contact' } to land on a Home section. */
+  /** Router state for `to`, e.g. { scrollTo: 'build' } to land on a Home section. */
   state?: unknown
   /** Renders as an external link (always opens in a new tab). */
   href?: string

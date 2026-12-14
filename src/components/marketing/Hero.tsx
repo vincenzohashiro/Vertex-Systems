@@ -1,6 +1,7 @@
+import { inquiryPath, powerBank } from '../../data/marketing'
 import CtaButton from './CtaButton'
 import { useGoToSection } from './navigation'
-import { Container } from './site'
+import { Container, StatusLight, TextLink } from './site'
 import SystemTrace from './SystemTrace'
 
 export default function Hero() {
@@ -11,25 +12,30 @@ export default function Hero() {
       <Container className="pb-20 pt-16 sm:pt-24">
         <h1
           id="hero-title"
-          className="type-wide max-w-[14ch] text-[clamp(2.75rem,7.4vw,6rem)] font-[780] leading-[0.94] text-ink"
+          className="type-wide max-w-[15ch] text-[clamp(2.75rem,7.4vw,6rem)] font-[780] leading-[0.94] text-ink"
         >
-          From the circuit board to the customer’s browser.
+          We build the systems behind modern businesses.
         </h1>
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
           <p className="max-w-[54ch] text-[1.1875rem] leading-relaxed text-muted lg:col-span-7">
-            Vertex Systems is a two-person studio in the Philippines. We build websites, business software and connected
-            devices, and we wire them together, so one team understands the whole system.
+            From custom software development to intelligent business automation, Vertex Systems designs and integrates
+            technology that simplifies operations, connects business processes, and drives sustainable growth.
           </p>
           <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
-            <CtaButton onClick={() => goToSection('contact')}>Start a project</CtaButton>
-            <CtaButton onClick={() => goToSection('work')} variant="outline">
-              See the work
+            <CtaButton to={inquiryPath()}>Discuss your project</CtaButton>
+            <CtaButton onClick={() => goToSection('build')} variant="outline">
+              Explore our solutions
             </CtaButton>
           </div>
         </div>
 
-        <div className="mt-20">
+        <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem]">
+          <StatusLight>Featured project</StatusLight>
+          <TextLink to={powerBank.path}>{powerBank.title}</TextLink>
+        </div>
+
+        <div className="mt-16">
           <SystemTrace />
         </div>
       </Container>

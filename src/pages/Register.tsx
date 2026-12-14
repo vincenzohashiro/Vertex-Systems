@@ -2,17 +2,18 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import VertexMark from '../components/VertexMark'
 import { useAuth } from '../lib/AuthContext'
+import { errorMessage } from '../lib/errors'
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition-colors focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
 
 // Public, but approval-gated: anyone can submit this form, but a fresh
-// account gets zero CRM access until an existing team member approves it
-// (see 0002_team_approval.sql and the Team page). The first person to ever
-// register becomes the founding admin automatically.
+// account gets zero CRM access until an admin approves it
+// (see 0003_employee_access.sql and the Team page).
 export default function Register() {
   const { user, signUp } = useAuth()
   const location = useLocation()
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -38,10 +39,10 @@ export default function Register() {
     }
     setSubmitting(true)
     try {
-      const result = await signUp(email, password)
+      const result = await signUp(fullName.trim(), email.trim(), password)
       setDone(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the account.')
+      setError(errorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -64,8 +65,8 @@ export default function Register() {
             <h1 className="mb-1 font-display text-lg font-bold text-slate-900 dark:text-slate-100">Account created</h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
               {done.needsEmailConfirmation
-                ? 'Check your email to confirm the account, then sign in. A team member will need to approve you before the CRM shows any data.'
-                : "You're signed up. A team member will need to approve you before the CRM shows any data."}
+                ? 'Check your email to confirm the account, then sign in. An admin needs to approve you before the CRM shows any data.'
+                : "You're signed up. An admin needs to approve you before the CRM shows any data."}
             </p>
             <Link
               to="/systems/crm/login"
@@ -78,16 +79,31 @@ export default function Register() {
           <>
             <h1 className="mb-1 font-display text-lg font-bold text-slate-900 dark:text-slate-100">Create an account</h1>
             <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-              Request CRM access. A team member approves new accounts before they can see any data.
+              Request CRM access. An admin approves new accounts before they can see any data.
             </p>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Email</label>
-                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+                <label htmlFor="reg-name" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Full name</label>
+                <input
+                  id="reg-name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className={inputClass}
+                />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
+                <label htmlFor="reg-email" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Email</label>
+                <input id="reg-email" autoComplete="username" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="reg-password" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
                 <input
+                  id="reg-password"
+                  autoComplete="new-password"
                   type="password"
                   required
                   minLength={8}
@@ -97,8 +113,10 @@ export default function Register() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Confirm password</label>
+                <label htmlFor="reg-confirm" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Confirm password</label>
                 <input
+                  id="reg-confirm"
+                  autoComplete="new-password"
                   type="password"
                   required
                   value={confirm}
