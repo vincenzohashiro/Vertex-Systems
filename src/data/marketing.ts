@@ -126,6 +126,8 @@ export interface FlagshipProject {
   description: string
   role: string
   whyItMatters: string
+  /** Ownership and non-commercial notice, shown on the case study. */
+  notice: string
   architecture: string[]
   integrations: IntegrationNode[]
   highlights: string[]
@@ -136,14 +138,16 @@ export const flagshipProject: FlagshipProject = {
   title: 'Zelvaria',
   url: 'https://zelvaria.world/',
   caseStudyPath: '/work/zelvaria',
-  classification: 'Flagship Project · Full-Stack Capability Demonstration',
-  tagline: 'A full-stack MMORPG community platform, not just a website.',
+  classification: 'Case study · Non-commercial demonstration',
+  tagline: 'A case study in building a full-stack game community website.',
   description:
-    'Zelvaria combines an immersive public-facing web experience with the systems that run a real community behind it: a database-backed application, payment processing, and external integrations connecting to Discord, VPS infrastructure, and game-host services.',
+    'A non-commercial demonstration of the website and the systems behind it: a database-backed application, a checkout flow, and connections to Discord, a VPS and a game host. It runs on sample data and nothing on it is for sale.',
   role:
-    'Designed and developed independently as a full-stack capability demonstration, covering the frontend experience, backend functionality, database integration, payment integration, community integration, and infrastructure connections. Not a client project or commercial deployment.',
+    'Vertex Systems designed and built the website: the frontend, the backend logic, the database, the checkout flow and the connections to community and server infrastructure. It is kept online as a technical demonstration, not as a commercial product.',
   whyItMatters:
-    'Zelvaria demonstrates the ability to build beyond a conventional marketing website: a custom web experience wired into database infrastructure, payment processing, community services, and external server infrastructure. It shows full-stack problem solving across the presentation layer, application logic, the database, third-party services, and infrastructure integrations, the same range of work a larger business system requires.',
+    'We document it because it shows the engineering in one place: how the interface, application logic, database, third-party services and servers fit together.',
+  notice:
+    'This page is a non-commercial case study of website design and development. The Zelvaria name and game world belong to their respective owner and are mentioned only to identify the project. No partnership, sponsorship or endorsement is implied, and Vertex Systems does not sell any Zelvaria product or service.',
   architecture: [
     'User',
     'Zelvaria Web Application',
@@ -153,7 +157,7 @@ export const flagshipProject: FlagshipProject = {
     'Unique Profile Tracker & Minecraft Account Link',
   ],
   integrations: [
-    { icon: CreditCard, title: 'PayMongo', description: 'Payment processing integration for the platform.' },
+    { icon: CreditCard, title: 'PayMongo', description: 'Checkout integration, shown with sample data.' },
     { icon: MessageSquare, title: 'Discord', description: 'Community integration connecting the platform to its Discord environment.' },
     { icon: Server, title: 'VPS', description: 'Server and infrastructure integration beyond static hosting.' },
     { icon: Gamepad2, title: 'Game Host', description: 'Integration with external game server infrastructure.' },

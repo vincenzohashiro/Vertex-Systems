@@ -10,6 +10,7 @@ interface WorkRow {
   screenshot?: string
   url?: string
   caseStudy?: string
+  linkLabel?: string
 }
 
 const rows: WorkRow[] = [
@@ -25,12 +26,13 @@ const rows: WorkRow[] = [
     })),
   {
     title: flagshipProject.title,
-    kind: 'Our own project: a full-stack community platform',
+    kind: 'Case study: a non-commercial demonstration',
     description: flagshipProject.description,
     tags: ['Supabase', 'PostgreSQL', 'PayMongo', 'Discord', 'VPS', 'Game host'],
     screenshot: flagshipProject.screenshot,
     url: flagshipProject.url,
     caseStudy: flagshipProject.caseStudyPath,
+    linkLabel: 'View the demo',
   },
 ]
 
@@ -40,7 +42,7 @@ export default function ClientWork() {
       <Container className="py-24">
         <SectionHeader
           title={<span id="work-title">Work in use today</span>}
-          lede="Booking, lead handling and reporting for real businesses, plus one full-stack platform of our own."
+          lede="Booking, lead handling and reporting for real businesses, plus one non-commercial case study."
         />
 
         <ul className="mt-14">
@@ -79,7 +81,7 @@ export default function ClientWork() {
                 )}
                 <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
                   {row.caseStudy && <TextLink to={row.caseStudy}>Read the case study</TextLink>}
-                  {row.url && <TextLink href={row.url}>Visit the site</TextLink>}
+                  {row.url && <TextLink href={row.url}>{row.linkLabel ?? 'Visit the site'}</TextLink>}
                 </div>
               </div>
             </li>

@@ -1,14 +1,14 @@
 import CtaButton from '../../components/marketing/CtaButton'
 import { BackLink, Container, SectionHeader, stagger } from '../../components/marketing/site'
-import { flagshipProject, inquiryPath } from '../../data/marketing'
+import { flagshipProject } from '../../data/marketing'
 import { assetPath } from '../../lib/assetPath'
 
 const paymentFlow = ['Customer', 'Purchase', 'PayMongo', 'Application', 'Database and account state']
 
 export default function ZelvariaCaseStudy() {
   const facts = [
-    { term: 'Type', value: 'Our own project' },
-    { term: 'Status', value: 'Live' },
+    { term: 'Type', value: 'Case study, non-commercial' },
+    { term: 'Status', value: 'Demonstration with sample data' },
     { term: 'Stack', value: 'Supabase, PostgreSQL, PayMongo, Discord, VPS, game host' },
   ]
 
@@ -25,7 +25,7 @@ export default function ZelvariaCaseStudy() {
               <p className="max-w-[56ch] text-[1.1875rem] leading-relaxed text-muted">{flagshipProject.tagline}</p>
               <p className="mt-4 max-w-[56ch] text-[1.0625rem] leading-relaxed text-muted">{flagshipProject.description}</p>
               <CtaButton href={flagshipProject.url} className="mt-8">
-                Visit the live site
+                View the demo
               </CtaButton>
             </div>
             <dl className="lg:col-span-4 lg:col-start-9">
@@ -49,7 +49,7 @@ export default function ZelvariaCaseStudy() {
               className="w-full rounded-[4px] border border-white/10"
               loading="lazy"
             />
-            <p className="mt-3 text-sm text-slate-400">The public landing page. Everything behind it is below.</p>
+            <p className="mt-3 text-sm text-slate-400">The landing page we designed and built.</p>
           </Container>
         </section>
       )}
@@ -68,7 +68,7 @@ export default function ZelvariaCaseStudy() {
         <Container className="py-24">
           <SectionHeader
             title={<span id="zv-arch">How a new player gets in</span>}
-            lede="From the first visit to a linked game account, each step is handled by the platform."
+            lede="The sign-up flow we designed, from the first visit to a linked game account."
           />
           <ol className="mt-12">
             {flagshipProject.architecture.map((step, i) => (
@@ -93,7 +93,7 @@ export default function ZelvariaCaseStudy() {
             ))}
           </dl>
 
-          <h3 className="mt-16 text-lg font-semibold text-ink">A purchase, end to end</h3>
+          <h3 className="mt-16 text-lg font-semibold text-ink">How the checkout flow was designed</h3>
           <ol data-reveal className="mt-4 flex flex-wrap gap-x-2 gap-y-2 text-ink">
             {paymentFlow.map((step, i) => (
               <li key={step} style={stagger({ i: i * 2 })} className="rise flex items-center gap-2">
@@ -109,17 +109,12 @@ export default function ZelvariaCaseStudy() {
         </Container>
       </section>
 
-      <section className="border-t border-line">
-        <Container className="flex flex-col items-start justify-between gap-8 py-20 lg:flex-row lg:items-end">
-          <div>
-            <h2 className="type-wide text-[2.1rem] font-[760] leading-[1.02] sm:text-[2.6rem]">Need more than a website?</h2>
-            <p className="mt-3 max-w-[52ch] text-[1.0625rem] text-muted">
-              We build the database, payments and integrations behind it too.
-            </p>
-          </div>
-          <CtaButton to={inquiryPath('Custom software')}>
-            Discuss your project
-          </CtaButton>
+      <section aria-labelledby="zv-notice" className="border-t border-line">
+        <Container className="py-16">
+          <h2 id="zv-notice" className="text-lg font-semibold text-ink">
+            About this case study
+          </h2>
+          <p className="mt-3 max-w-[70ch] leading-relaxed text-muted">{flagshipProject.notice}</p>
         </Container>
       </section>
     </>
