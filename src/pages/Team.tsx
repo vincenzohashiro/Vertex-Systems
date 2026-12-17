@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge, Card, EmptyNote, ErrorNote } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
 import { errorMessage } from '../lib/errors'
@@ -20,11 +21,10 @@ const inputClass =
 const quietButton =
   'rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
 
-/** Each person keeps their own display name and password up to date. */
+/** Each person keeps their own display name up to date. Passwords change on their own page, which asks for the current one. */
 function MyAccount({ onSaved }: { onSaved: () => Promise<void> }) {
   const { member, recheckAccess } = useAuth()
   const [name, setName] = useState(member?.fullName ?? '')
-  const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,11 +40,6 @@ function MyAccount({ onSaved }: { onSaved: () => Promise<void> }) {
         const { error: nameError } = await supabase.rpc('set_my_crm_name', { new_name: name })
         if (nameError) throw nameError
         await Promise.all([recheckAccess(), onSaved()])
-      }
-      if (password) {
-        const { error: passwordError } = await supabase.auth.updateUser({ password })
-        if (passwordError) throw passwordError
-        setPassword('')
       }
       setMessage('Saved.')
     } catch (err) {
@@ -62,17 +57,11 @@ function MyAccount({ onSaved }: { onSaved: () => Promise<void> }) {
           Name
           <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={`mt-1 ${inputClass}`} />
         </label>
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-          New password (leave blank to keep yours)
-          <input
-            type="password"
-            minLength={8}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={`mt-1 ${inputClass}`}
-          />
-        </label>
+        <p className="pb-2 text-sm text-slate-500 dark:text-slate-400">
+          <Link to="/systems/crm/password" className="text-blue-600 hover:underline dark:text-blue-400">
+            Change your password
+          </Link>
+        </p>
         <button
           disabled={busy}
           className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"

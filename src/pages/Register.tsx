@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import VertexMark from '../components/VertexMark'
 import { useAuth } from '../lib/AuthContext'
 import { errorMessage } from '../lib/errors'
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition-colors focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
@@ -29,8 +30,9 @@ export default function Register() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
+    const problem = passwordProblem(password, email, fullName)
+    if (problem) {
+      setError(problem)
       return
     }
     if (password !== confirm) {
@@ -106,7 +108,7 @@ export default function Register() {
                   autoComplete="new-password"
                   type="password"
                   required
-                  minLength={8}
+                  minLength={MIN_PASSWORD_LENGTH}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={inputClass}

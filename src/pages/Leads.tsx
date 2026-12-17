@@ -1,12 +1,11 @@
 import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, UserPlus } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type FocusEvent } from 'react'
 import { Link } from 'react-router-dom'
-import RecordDialog from '../components/RecordDialog'
+import { LeadDialog } from '../components/LeadForm'
 import { convertLead, useBackendConfigured, useCustomers, useLeads } from '../lib/crmCollections'
 import { useCrmPath } from '../lib/crmMode'
 import { errorMessage } from '../lib/errors'
 import { today, useMoney } from '../lib/format'
-import { leadFields, leadToValues, valuesToLead } from '../lib/leadFields'
 import { useMe, useTeamNames } from '../lib/team'
 import type { Lead, LeadPriority, LeadStatus } from '../data/types'
 import { Badge, Card, ErrorNote } from '../components/ui'
@@ -102,6 +101,33 @@ function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: Lead
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {(lead.addedByName || lead.niche || lead.businessNeeds || lead.recommendedServices || lead.researchSources || lead.researchNotes) && (
+          <div>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Research</h3>
+            <dl className="space-y-1.5 text-slate-600 dark:text-slate-300">
+              {[
+                ['Added by', lead.addedByName],
+                ['Industry', lead.niche],
+                ['Possible needs', lead.businessNeeds?.join(', ')],
+                ['Recommended', lead.recommendedServices?.join(', ')],
+                ['Sources', lead.researchSources?.join(', ')],
+              ]
+                .filter(([, value]) => value)
+                .map(([term, value]) => (
+                  <div key={term} className="flex gap-2">
+                    <dt className="w-28 shrink-0 text-slate-400">{term}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+            {lead.researchNotes && (
+              <p className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-white p-3 leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                {lead.researchNotes}
+              </p>
+            )}
           </div>
         )}
 
@@ -283,6 +309,9 @@ function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: Lead
   )
 }
 
+// Filter value for leads from the website form or the prospect finder.
+const NOBODY = '__nobody__'
+
 export default function Leads() {
   const { data, loading, error: loadError, refresh, update, remove } = useLeads()
   const customers = useCustomers()
@@ -297,6 +326,7 @@ export default function Leads() {
   const [query, setQuery] = useState('')
   const [niche, setNiche] = useState('')
   const [city, setCity] = useState('')
+  const [addedBy, setAddedBy] = useState('')
   const [priority, setPriority] = useState<LeadPriority | 'All'>('All')
   const [sort, setSort] = useState<Sort>('score')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -306,6 +336,7 @@ export default function Leads() {
   useEffect(() => setLeads(data), [data])
 
   const niches = useMemo(() => [...new Set(leads.map((l) => l.niche).filter((n): n is string => Boolean(n)))].sort(), [leads])
+  const adders = useMemo(() => [...new Set(leads.map((l) => l.addedByName).filter((n): n is string => Boolean(n)))].sort(), [leads])
   const cities = useMemo(() => [...new Set(leads.map((l) => l.city).filter((c): c is string => Boolean(c)))].sort(), [leads])
 
   const filtered = useMemo(() => {
@@ -319,14 +350,20 @@ export default function Leads() {
           l.company.toLowerCase().includes(q) ||
           (l.website ?? '').toLowerCase().includes(q)
         const matchesPriority = priority === 'All' || l.priority === priority
-        return matchesStatus && matchesQuery && matchesPriority && (!niche || l.niche === niche) && (!city || l.city === city)
+        return (
+          matchesStatus &&
+          matchesQuery &&
+          matchesPriority &&
+          (!niche || l.niche === niche) && (!city || l.city === city) &&
+          (!addedBy || (addedBy === NOBODY ? !l.addedByName : l.addedByName === addedBy))
+        )
       })
       .sort((a, b) =>
         sort === 'score' && (a.prospectScore ?? -1) !== (b.prospectScore ?? -1)
           ? (b.prospectScore ?? -1) - (a.prospectScore ?? -1)
           : b.createdAt.localeCompare(a.createdAt),
       )
-  }, [leads, status, query, niche, city, priority, sort])
+  }, [leads, status, query, niche, city, addedBy, priority, sort])
 
   const patchLead = (id: string, patch: Partial<Omit<Lead, 'id'>>) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))
@@ -375,8 +412,8 @@ export default function Leads() {
         />
         <div className="flex flex-wrap items-center gap-2">
           {niches.length > 0 && (
-            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Niche">
-              <option value="">All niches</option>
+            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Industry">
+              <option value="">All industries</option>
               {niches.map((n) => (
                 <option key={n}>{n}</option>
               ))}
@@ -388,6 +425,15 @@ export default function Leads() {
               {cities.map((c) => (
                 <option key={c}>{c}</option>
               ))}
+            </select>
+          )}
+          {adders.length > 0 && (
+            <select value={addedBy} onChange={(e) => setAddedBy(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Added by">
+              <option value="">Added by anyone</option>
+              {adders.map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+              <option value={NOBODY}>Not added by the team</option>
             </select>
           )}
           <select
@@ -447,7 +493,8 @@ export default function Leads() {
                 <th className="pb-3 font-medium">Status</th>
                 <th className="pb-3 font-medium">Source</th>
                 <th className="pb-3 font-medium">Value</th>
-                <th className="pb-3 font-medium">Owner</th>
+                <th className="pb-3 pr-4 font-medium">Owner</th>
+                <th className="pb-3 font-medium">Added by</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -482,11 +529,12 @@ export default function Leads() {
                       <td className="py-3 text-slate-700 dark:text-slate-300">
                         {lead.value > 0 ? money(lead.value) : '-'}
                       </td>
-                      <td className="py-3 text-slate-500 dark:text-slate-400">{lead.owner || '-'}</td>
+                      <td className="py-3 pr-4 text-slate-500 dark:text-slate-400">{lead.owner || '-'}</td>
+                      <td className="py-3 text-slate-500 dark:text-slate-400">{lead.addedByName || '-'}</td>
                     </tr>
                     {open && (
                       <tr>
-                        <td colSpan={9} className="p-0">
+                        <td colSpan={10} className="p-0">
                           <LeadDetail
                             lead={lead}
                             team={team}
@@ -503,7 +551,7 @@ export default function Leads() {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={10} className="py-8 text-center text-slate-400">
                     {loading ? 'Loading...' : loadError ? 'Leads could not be loaded.' : leads.length === 0 ? 'No leads yet. Add your first one.' : 'No leads match your filters.'}
                   </td>
                 </tr>
@@ -514,11 +562,12 @@ export default function Leads() {
       </Card>
 
       {editing && (
-        <RecordDialog
-          title="Edit lead"
-          fields={leadFields}
-          initial={leadToValues(editing)}
-          onSave={(v) => update(editing.id, valuesToLead(v))}
+        <LeadDialog
+          lead={editing}
+          // A new score also sets the priority; otherwise priority stays as set on this page.
+          onSave={(draft, priority) =>
+            update(editing.id, { ...draft, ...(priority && draft.prospectScore !== editing.prospectScore ? { priority } : {}) })
+          }
           onDelete={isAdmin ? () => remove(editing.id) : undefined}
           onClose={() => setEditing(null)}
         />

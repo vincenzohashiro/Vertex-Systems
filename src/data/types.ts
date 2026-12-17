@@ -1,4 +1,6 @@
 export type LeadStatus = 'New' | 'Contacted' | 'Qualified' | 'Proposal' | 'Won' | 'Lost'
+/** Customers can be billed in pesos, US dollars or euros. */
+export type Currency = 'PHP' | 'USD' | 'EUR'
 export type LeadPriority = 'Low' | 'Medium' | 'High'
 
 // One line of the prospect score, so a human can see *why* a lead scored what
@@ -43,6 +45,17 @@ export interface Lead {
   priority?: LeadPriority
   /** What the person wrote on the website's inquiry form. */
   message?: string
+  // Research from the Add Lead page (0006_lead_research.sql). Industry is
+  // stored in niche, the lead score in prospectScore.
+  businessNeeds?: string[]
+  recommendedServices?: string[]
+  researchSources?: string[]
+  researchNotes?: string
+  // Who put the lead in, for commission. The database sets these to the
+  // signed-in person on insert; only an admin can change them later. Leads from
+  // the website form or the prospect finder have nobody.
+  addedBy?: string
+  addedByName?: string
 }
 
 export interface Customer {
@@ -53,6 +66,8 @@ export interface Customer {
   phone: string
   plan: 'Starter' | 'Growth' | 'Enterprise'
   mrr: number
+  /** What mrr is billed in. Absent means the CRM's default (pesos; dollars in the demo). */
+  currency?: Currency
   since: string
   health: 'Good' | 'At Risk' | 'Churned'
   avatarColor: string

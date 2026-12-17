@@ -3,7 +3,7 @@ import RecordDialog, { type Field, type Values } from '../components/RecordDialo
 import { AddButton, Badge, Card, EditButton, EmptyNote, ErrorNote, SearchInput } from '../components/ui'
 import type { Customer } from '../data/types'
 import { useCustomers } from '../lib/crmCollections'
-import { formatDate, today, useMoney } from '../lib/format'
+import { currencies, formatDate, today, useDefaultCurrency, useMoney, type Currency } from '../lib/format'
 import { useMe } from '../lib/team'
 
 const fields: Field[] = [
@@ -12,8 +12,9 @@ const fields: Field[] = [
   { name: 'email', label: 'Email', type: 'email', half: true },
   { name: 'phone', label: 'Phone', type: 'tel', half: true },
   { name: 'plan', label: 'Plan', type: 'select', half: true, options: ['Starter', 'Growth', 'Enterprise'] },
-  { name: 'mrr', label: 'Monthly revenue', type: 'number', min: 0, half: true },
   { name: 'health', label: 'Account health', type: 'select', half: true, options: ['Good', 'At Risk', 'Churned'] },
+  { name: 'mrr', label: 'Monthly revenue', type: 'number', min: 0, half: true },
+  { name: 'currency', label: 'Currency', type: 'select', half: true, options: currencies },
   { name: 'since', label: 'Customer since', type: 'date', required: true, half: true },
 ]
 
@@ -30,6 +31,7 @@ const initials = (name: string) =>
 export default function Customers() {
   const { data: customers, loading, error, add, update, remove } = useCustomers()
   const money = useMoney()
+  const defaultCurrency = useDefaultCurrency()
   const { isAdmin } = useMe()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
@@ -46,6 +48,7 @@ export default function Customers() {
       phone: v.phone,
       plan: v.plan as Customer['plan'],
       mrr: Number(v.mrr) || 0,
+      currency: v.currency as Currency,
       health: v.health as Customer['health'],
       since: v.since,
     }
@@ -110,7 +113,7 @@ export default function Customers() {
               </div>
               <div>
                 <p className="text-xs text-slate-400">Monthly</p>
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{money(c.mrr)}</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{money(c.mrr, c.currency)}</p>
               </div>
               <Badge>{c.health}</Badge>
             </div>
@@ -130,6 +133,7 @@ export default function Customers() {
             phone: current?.phone ?? '',
             plan: current?.plan ?? 'Starter',
             mrr: String(current?.mrr ?? 0),
+            currency: current?.currency ?? defaultCurrency,
             health: current?.health ?? 'Good',
             since: current?.since ?? today(),
           }}

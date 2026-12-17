@@ -1,56 +1,62 @@
+import { BadgeCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { RecordForm, type Field } from '../components/RecordDialog'
+import ClientCriteria from '../components/ClientCriteria'
+import LeadForm from '../components/LeadForm'
 import { Card } from '../components/ui'
-import type { LeadPriority } from '../data/types'
 import { useLeads } from '../lib/crmCollections'
 import { useCrmPath } from '../lib/crmMode'
-import { leadFields, leadToValues, valuesToLead } from '../lib/leadFields'
-import { useMe, useTeamNames } from '../lib/team'
+import { useMe } from '../lib/team'
 
-// Manual lead intake: fill this in for a business worth reaching out to, and
-// it shows up on the Leads page for outreach.
+// Manual lead intake, with the client guidelines beside the form (below it on
+// phones) so the team can judge a business as they add it.
 export default function AddLead() {
   const navigate = useNavigate()
   const { add } = useLeads()
   const crmPath = useCrmPath()
   const me = useMe()
-  const team = useTeamNames()
-
-  const fields: Field[] = [
-    ...leadFields,
-    { name: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High'], half: true },
-    {
-      name: 'owner',
-      label: 'Owner',
-      type: 'select',
-      options: [{ value: '', label: 'Unassigned' }, ...new Set([...team, me.name].filter(Boolean))],
-      half: true,
-    },
-  ]
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        Found a business worth reaching out to? Add it here and it appears on the Leads page for outreach.
-      </p>
-      <Card>
-        <RecordForm
-          fields={fields}
-          initial={{ ...leadToValues(), priority: 'Medium', owner: me.name }}
-          submitLabel="Add lead"
-          onSave={async (v) => {
-            await add({
-              ...valuesToLead(v),
-              priority: v.priority as LeadPriority,
-              owner: v.owner,
-              status: 'New',
-              source: 'Manual Entry',
-              createdAt: new Date().toISOString(),
-            })
-            navigate(crmPath('/leads'))
-          }}
-        />
-      </Card>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="space-y-3">
+        {/* On phones the guidelines come after the form. */}
+        <button
+          type="button"
+          onClick={() => document.getElementById('client-guidelines')?.scrollIntoView({ behavior: 'smooth' })}
+          className="text-sm font-medium text-blue-600 hover:underline lg:hidden dark:text-blue-400"
+        >
+          Read the client guidelines
+        </button>
+        <Card>
+          <p className="mb-5 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+            <BadgeCheck size={16} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
+            <span>
+              Added by <span className="font-semibold text-slate-900 dark:text-slate-100">{me.name}</span>, recorded with
+              the lead for commission.
+            </span>
+          </p>
+          <LeadForm
+            submitLabel="Add lead"
+            onSave={async (draft, priority) => {
+              await add({
+                ...draft,
+                value: 0,
+                // Unscored leads sit in the middle until someone scores them.
+                priority: priority ?? 'Medium',
+                owner: me.name,
+                // The database stamps the signed-in person whatever is sent;
+                // these only matter in the demo, which has no database.
+                addedBy: me.id,
+                addedByName: me.name,
+                status: 'New',
+                source: 'Manual Entry',
+                createdAt: new Date().toISOString(),
+              })
+              navigate(crmPath('/leads'))
+            }}
+          />
+        </Card>
+      </div>
+      <ClientCriteria />
     </div>
   )
 }

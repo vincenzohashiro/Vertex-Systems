@@ -1,7 +1,8 @@
 import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { errorMessage } from './errors'
-import { isSupabaseConfigured, supabase } from './supabase'
+import { authNotes, isSupabaseConfigured, supabase } from './supabase'
+import { markActive } from './useIdleSignOut'
 
 export interface TeamMember {
   id: string
@@ -23,6 +24,10 @@ interface AuthContextValue {
   /** needsEmailConfirmation is true if a confirmation email was sent and no session exists yet. */
   signUp: (fullName: string, email: string, password: string) => Promise<{ needsEmailConfirmation: boolean }>
   signOut: () => Promise<void>
+  /** Emails a reset link. Succeeds whether or not the account exists. */
+  requestPasswordReset: (email: string) => Promise<void>
+  /** currentPassword is null only after a reset link signed this tab in. Signs out every other device. */
+  changePassword: (newPassword: string, currentPassword: string | null) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -81,6 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('focus', check)
   }, [user, recheckAccess])
 
+  const signOut = useCallback(async () => {
+    // 'local' still signs this browser out when the server can't be reached.
+    await supabase?.auth.signOut({ scope: 'local' })
+    sessionStorage.removeItem(authNotes.recovery)
+    setMember(null)
+    setAccessError(null)
+  }, [])
+
   const value: AuthContextValue = {
     user,
     loading,
@@ -93,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!supabase) return
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
+      markActive()
     },
     signUp: async (fullName, email, password) => {
       if (!supabase) return { needsEmailConfirmation: false }
@@ -100,11 +114,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw error
       return { needsEmailConfirmation: !data.session }
     },
-    signOut: async () => {
-      // 'local' still signs this browser out when the server can't be reached.
-      await supabase?.auth.signOut({ scope: 'local' })
-      setMember(null)
-      setAccessError(null)
+    signOut,
+    requestPasswordReset: async (email) => {
+      if (!supabase) return
+      // The site's address without its "#/..." page: the link comes back with
+      // "?code=..." and supabase.ts sends it on to the reset page.
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}${window.location.pathname}`,
+      })
+      if (error) throw error
+    },
+    changePassword: async (newPassword, currentPassword) => {
+      if (!supabase || !user?.email) return
+      if (currentPassword !== null) {
+        const check = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword })
+        if (check.error) {
+          throw new Error(/invalid login credentials/i.test(check.error.message) ? 'Your current password is wrong.' : check.error.message)
+        }
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+      // Anyone who had the old password is signed out wherever they used it.
+      await supabase.auth.signOut({ scope: 'others' })
     },
   }
 

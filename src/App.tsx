@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import MarketingLayout from './components/marketing/MarketingLayout'
+import NotFramed from './components/NotFramed'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './lib/AuthContext'
 import { CrmModeContext, DEMO_CRM, REAL_CRM } from './lib/crmMode'
@@ -27,6 +28,8 @@ import ActivityPage from './pages/ActivityPage'
 import Reports from './pages/Reports'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ChangePassword from './pages/ChangePassword'
 import Team from './pages/Team'
 import TimeTracker from './pages/TimeTracker'
 
@@ -74,11 +77,16 @@ export default function App() {
             <Route path="/team/vincent-mangalili" element={<VincentMangaliliProfile />} />
           </Route>
 
-          <Route path="/systems/crm/login" element={<Login />} />
-          <Route path="/systems/crm/register" element={<Register />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<CrmModeContext.Provider value={REAL_CRM}><Layout /></CrmModeContext.Provider>}>
-              {crmPages('/systems/crm', true)}
+          <Route element={<NotFramed />}>
+            <Route path="/systems/crm/login" element={<Login />} />
+            <Route path="/systems/crm/register" element={<Register />} />
+            <Route path="/systems/crm/forgot-password" element={<ForgotPassword />} />
+            <Route path="/systems/crm/reset-password" element={<ChangePassword />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/systems/crm/password" element={<ChangePassword />} />
+              <Route element={<CrmModeContext.Provider value={REAL_CRM}><Layout /></CrmModeContext.Provider>}>
+                {crmPages('/systems/crm', true)}
+              </Route>
             </Route>
           </Route>
 

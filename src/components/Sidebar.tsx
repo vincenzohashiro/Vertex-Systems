@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useCrmMode } from '../lib/crmMode'
+import ClockWidget from './ClockWidget'
 import VertexMark from './VertexMark'
 
 const links = [
@@ -44,6 +45,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           Vertex Systems
         </span>
       </Link>
+      <ClockWidget onNavigate={onClose} />
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">
         {visibleLinks.map(({ to, label, icon: Icon, end }) => (
           <NavLink

@@ -8,13 +8,74 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 // back to the local mock data in src/data/, so the demo works with zero setup.
 export const isSupabaseConfigured = Boolean(url && anonKey)
 
+/** Where the CRM keeps small auth notes between page loads (this browser only). */
+export const authNotes = {
+  /** Set when a password reset link signed this tab in, so no current password is asked for. */
+  recovery: 'vertex-crm-recovery',
+  /** A message for the sign-in or forgot-password page, such as an expired link. */
+  notice: 'vertex-crm-auth-notice',
+  /** Last time this browser was used in the CRM (see useIdleSignOut). */
+  lastActive: 'vertex-crm-last-active',
+}
+
+export const FORGOT_PASSWORD_PATH = '/systems/crm/forgot-password'
+export const RESET_PASSWORD_PATH = '/systems/crm/reset-password'
+
+// A reset link that failed (expired, already used) comes back with an error in
+// the address instead of a code. Turn it into a message before the router sees
+// it, since "#error=..." would otherwise be read as a page address.
+function takeLinkError() {
+  const params = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const error = params.get('error_description') ?? hash.get('error_description')
+  if (!error) return
+  sessionStorage.setItem(
+    authNotes.notice,
+    /expired|invalid/i.test(error)
+      ? 'That reset link has expired or was already used. Request a new one below.'
+      : `The reset link didn't work: ${error}`,
+  )
+  window.history.replaceState(null, '', `${window.location.pathname}#${FORGOT_PASSWORD_PATH}`)
+}
+
+if (isSupabaseConfigured) takeLinkError()
+
+// Checked before the client below takes the code out of the address.
+const arrivedWithResetCode = isSupabaseConfigured && new URLSearchParams(window.location.search).has('code')
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url!, anonKey!, {
       auth: {
-        // The app uses HashRouter, so a "#access_token=..." fragment would be
-        // misread as a route. Sign-in is email + password only, so there is
-        // nothing to detect in the URL anyway.
-        detectSessionInUrl: false,
+        // PKCE: a reset link returns "?code=..." before the "#/" page address,
+        // so it can't clash with HashRouter. The library swaps the code for a
+        // session and removes it from the address bar. The code only works in
+        // the browser that asked for the reset.
+        flowType: 'pkce',
+        detectSessionInUrl: true,
       },
     })
   : null
+
+// Registered here, at load, so the event can't fire before anything listens.
+supabase?.auth.onAuthStateChange((event, session) => {
+  if (event !== 'PASSWORD_RECOVERY' || !session) return
+  sessionStorage.setItem(authNotes.recovery, session.user.id)
+  localStorage.setItem(authNotes.lastActive, String(Date.now()))
+  window.location.hash = `#${RESET_PASSWORD_PATH}`
+})
+
+// A code that couldn't be used (it was opened in another browser, or already
+// used) signs nobody in. Say so instead of leaving them on the home page.
+if (supabase && arrivedWithResetCode) {
+  void supabase.auth.getSession().then(({ data }) => {
+    if (data.session && sessionStorage.getItem(authNotes.recovery) === data.session.user.id) return
+    sessionStorage.setItem(
+      authNotes.notice,
+      "That reset link didn't work. Open it in the same browser you requested it from, or request a new one below.",
+    )
+    // Also drops the unusable code from the address bar.
+    window.history.replaceState(null, '', `${window.location.pathname}#${FORGOT_PASSWORD_PATH}`)
+    // HashRouter listens for popstate; replaceState alone doesn't tell it.
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+}

@@ -45,10 +45,12 @@ The CRM runs on local mock data (the "Demo data" badge in its top bar confirms t
 
 1. **Create a project** at [supabase.com](https://supabase.com), or restore the existing one if it was paused.
 2. **Create the tables:** SQL Editor → New query, then paste and run these files one at a time, in order:
-   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`. All are safe to re-run.
-3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on** and turn "Confirm email" **off**: Supabase's built-in mailer won't deliver to your employees' addresses unless you set up your own SMTP. New accounts see nothing until an admin approves them.
-4. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
-5. **Make yourself admin:** register at `/#/systems/crm/register`, then run this once in the SQL Editor with your own email:
+   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`. All are safe to re-run.
+3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on**, and set **Minimum password length to 10** to match the sign-up form. New accounts see nothing until an admin approves them. Leave "Confirm email" off until step 6 is done.
+4. **Allow the reset links:** Authentication → URL Configuration. Set **Site URL** to `https://vertex-systems.online` and add these **Redirect URLs**: `https://vertex-systems.online/**` and `http://localhost:5173/**`. Supabase won't send people back to any other address.
+5. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
+6. **Send email through your own SMTP:** Authentication → Emails → SMTP Settings. Without this, Supabase's built-in mailer only delivers to members of your Supabase organization and only a few emails an hour, so password reset emails won't reach employees. Any SMTP provider works (Resend, Brevo, Mailgun, or a Google Workspace account). Once a test reset email arrives, turn **Confirm email** on in step 3, so nobody can register with an address they don't own.
+7. **Make yourself admin:** register at `/#/systems/crm/register`, then run this once in the SQL Editor with your own email:
    ```sql
    update public.team_members set status = 'approved', role = 'admin', approved_at = now()
    where email = 'you@example.com';
@@ -68,11 +70,27 @@ Don't run `npm run seed` on the real CRM: it loads made-up customers.
 | See, add and edit leads, customers, appointments, tasks, notes | yes | yes |
 | Delete appointments, tasks, notes | yes | yes |
 | Delete leads and customers | no | yes |
+| Change who a lead is credited to ("Added by") | no | yes |
 | Clock in and out, see own hours | yes | yes |
 | See, add, correct and delete everyone's hours | no | yes |
 | Approve, promote and suspend people | no | yes |
 
-Anyone can change their own name and password on the Team page. There is no "forgot password" email: for a lost password, delete the user in Supabase (Authentication → Users) and have them register again. Their leads and tasks are kept.
+**Clocking in:** the box at the top of the CRM sidebar clocks you in and out, shows how long the current shift has run and your total for today, and links to your hours on the Time page.
+
+**Currencies:** each customer is billed in pesos, US dollars or euros (set in the customer's Edit dialog; existing customers stay in pesos). The CRM has no exchange rates, so totals such as monthly recurring revenue are shown per currency, for example "₱45,000 + €1,200", never converted.
+
+**Commission tracking:** every lead added by hand records who added it (the signed-in person), shown as **Added by** on the Leads page and totalled per person in **Reports → Leads Added per Person**. The database sets it, so nobody can add a lead in someone else's name; only an admin can correct it, in the lead's Edit dialog. Leads from the website form or the prospect finder have nobody. Leads added before `0006_lead_research.sql` was run also have nobody; an admin can credit them by hand.
+
+Anyone can change their own name on the Team page, and their password with the key button at the top of the CRM (it asks for the current one). A forgotten password is reset with **Forgot password?** on the sign-in page; the link works once, for an hour, in the browser that asked for it. Until SMTP is set up (step 6), an admin can instead delete the user in Supabase (Authentication → Users) and have them register again. Their leads and tasks are kept.
+
+### Security
+
+- **Access rules live in the database** (Row Level Security, migrations 0002 to 0005), not in the page. Signed-out visitors can read nothing and can only call `submit_inquiry`.
+- **Passwords:** at least 10 characters, no common passwords, no name or email inside. Changing a password signs out every other device.
+- **Idle sign-out:** after 30 minutes without activity in any CRM tab, the browser is signed out. The CRM also refuses to run inside another site's frame.
+- **Content Security Policy:** the published page only loads code from this site, and only talks to Supabase (see `vite.config.ts`). Add a domain there before using a new outside service, or it will be blocked.
+- **What only the Supabase dashboard can do:** steps 3, 4 and 6 above. Supabase Pro adds leaked-password checks (Authentication → Attack Protection).
+- Approve only people you expect, and suspend people the day they leave.
 
 ### Keeping the database awake
 

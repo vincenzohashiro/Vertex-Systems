@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, Navigate, Link } from 'react-router-dom'
+import { AuthNotice, takeNotice } from '../components/AuthCard'
 import VertexMark from '../components/VertexMark'
 import { useAuth } from '../lib/AuthContext'
 import { errorMessage } from '../lib/errors'
+import { authNotes, FORGOT_PASSWORD_PATH } from '../lib/supabase'
 
 export default function Login() {
   const { user, signIn } = useAuth()
@@ -12,6 +14,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [notice] = useState(() => takeNotice(authNotes.notice))
 
   if (user) {
     const from = (location.state as { from?: string })?.from ?? '/systems/crm'
@@ -45,6 +48,7 @@ export default function Login() {
         </Link>
         <h1 className="mb-1 font-display text-lg font-bold text-slate-900 dark:text-slate-100">Sign in</h1>
         <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">Access the CRM dashboard.</p>
+        {notice && <AuthNotice>{notice}</AuthNotice>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Email</label>
@@ -59,7 +63,12 @@ export default function Login() {
             />
           </div>
           <div>
-            <label htmlFor="login-password" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
+            <div className="mb-1 flex items-baseline justify-between">
+              <label htmlFor="login-password" className="block text-xs font-medium text-slate-600 dark:text-slate-400">Password</label>
+              <Link to={FORGOT_PASSWORD_PATH} className="text-xs text-blue-600 hover:underline dark:text-blue-400">
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="login-password"
               autoComplete="current-password"
@@ -70,7 +79,7 @@ export default function Login() {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition-colors focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             />
           </div>
-          {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+          {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
           <button
             type="submit"
             disabled={submitting}

@@ -9,7 +9,7 @@ import {
 } from '../lib/crmCollections'
 import { Badge, Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
 import { useCrmMode, useCrmPath } from '../lib/crmMode'
-import { formatDate, formatDateTime, today, useMoney } from '../lib/format'
+import { formatDate, formatDateTime, today, useMoney, useMoneyTotal } from '../lib/format'
 
 export default function Dashboard() {
   const leadsQuery = useLeads()
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const activityQuery = useActivity(5)
   const { demo } = useCrmMode()
   const money = useMoney()
+  const moneyTotal = useMoneyTotal()
   const crmPath = useCrmPath()
 
   const queries = [leadsQuery, customersQuery, appointmentsQuery, tasksQuery, activityQuery]
@@ -30,7 +31,7 @@ export default function Dashboard() {
   const pipelineValue = openLeads.reduce((sum, l) => sum + l.value, 0)
   const customers = customersQuery.data.filter((c) => c.health !== 'Churned')
   const newCustomers = customers.filter((c) => c.since.startsWith(today().slice(0, 7))).length
-  const mrr = customers.reduce((sum, c) => sum + c.mrr, 0)
+  const mrr = moneyTotal(customers.map((c) => ({ amount: c.mrr, currency: c.currency })))
   const openTasks = tasks.filter((t) => !t.done).length
   // The demo's sample dates are fixed, so there everything counts as upcoming.
   const upcoming = appointmentsQuery.data
@@ -48,7 +49,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
         <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
-        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, money(mrr))} icon={DollarSign} accent="amber" />
+        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, mrr)} icon={DollarSign} accent="amber" />
         <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 

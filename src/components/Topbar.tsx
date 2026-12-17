@@ -1,4 +1,4 @@
-import { LogOut, Menu } from 'lucide-react'
+import { KeyRound, LogOut, Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { useCrmMode } from '../lib/crmMode'
@@ -46,6 +46,16 @@ export default function Topbar({ title, onMenu }: { title: string; onMenu: () =>
             className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Exit demo
+          </Link>
+        )}
+        {configured && user && (
+          <Link
+            to="/systems/crm/password"
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            title="Change password"
+            aria-label="Change password"
+          >
+            <KeyRound size={18} />
           </Link>
         )}
         {configured && user && (

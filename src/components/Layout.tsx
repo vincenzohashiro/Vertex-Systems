@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../lib/AuthContext'
 import { useCrmMode } from '../lib/crmMode'
+import { useIdleSignOut } from '../lib/useIdleSignOut'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
@@ -21,7 +23,9 @@ const titles: Record<string, string> = {
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const { base } = useCrmMode()
+  const { base, demo } = useCrmMode()
+  const { configured, user, signOut } = useAuth()
+  useIdleSignOut(configured && !demo && Boolean(user), signOut)
   const title = titles[pathname.slice(base.length)] ?? 'Vertex Systems'
 
   const [menuOpen, setMenuOpen] = useState(false)

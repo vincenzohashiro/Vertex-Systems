@@ -107,3 +107,75 @@ export function downloadCsv(filename: string, rows: string[][]) {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+/**
+ * The signed-in person's timer and today's total, for the sidebar's clock-in
+ * widget. Stays in step with the Time page through realtime.
+ */
+export function useMyTimer(userId: string | undefined) {
+  const [entries, setEntries] = useState<TimeEntry[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = useCallback(async () => {
+    if (!supabase || !userId) return
+    const midnight = new Date()
+    midnight.setHours(0, 0, 0, 0)
+    const { data, error: failed } = await supabase
+      .from('time_entries')
+      .select(COLUMNS)
+      .eq('user_id', userId)
+      // Today's entries, plus a timer left running since yesterday.
+      .or(`started_at.gte.${midnight.toISOString()},ended_at.is.null`)
+    if (failed) {
+      setError(errorMessage(failed))
+      return
+    }
+    setEntries(data ?? [])
+    setLoaded(true)
+    setError(null)
+  }, [userId])
+
+  useEffect(() => {
+    if (!supabase || !userId) return
+    const client = supabase
+    const load = () => void refresh()
+    load()
+    const channel = client
+      .channel(`my-time-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_entries', filter: `user_id=eq.${userId}` }, load)
+      .subscribe()
+    window.addEventListener('focus', load)
+    return () => {
+      window.removeEventListener('focus', load)
+      void client.removeChannel(channel)
+    }
+  }, [refresh, userId])
+
+  const clock = async (action: 'clock_in' | 'clock_out') => {
+    if (!supabase) return
+    const { error: failed } = await supabase.rpc(action, action === 'clock_in' ? { work_note: '' } : {})
+    if (failed) throw failed
+    await refresh()
+  }
+
+  return { entries, running: entries.find((e) => !e.ended_at) ?? null, loaded, error, clock }
+}
+
+/** Time worked today: entries from before midnight only count from midnight. */
+export function workedToday(entries: TimeEntry[], now: number) {
+  const midnight = new Date(now)
+  midnight.setHours(0, 0, 0, 0)
+  const from = midnight.getTime()
+  return entries.reduce((sum, e) => {
+    const end = e.ended_at ? Date.parse(e.ended_at) : now
+    return sum + Math.max(0, end - Math.max(from, Date.parse(e.started_at)))
+  }, 0)
+}
+
+/** 3725000 -> "1:02:05" */
+export function formatStopwatch(ms: number) {
+  const seconds = Math.floor(ms / 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`
+}
