@@ -3,7 +3,7 @@ import RecordDialog, { type Field, type Values } from '../components/RecordDialo
 import { AddButton, Badge, Card, EditButton, EmptyNote, ErrorNote, SearchInput } from '../components/ui'
 import type { Customer } from '../data/types'
 import { useCustomers } from '../lib/crmCollections'
-import { currencies, formatDate, today, useDefaultCurrency, useMoney, type Currency } from '../lib/format'
+import { currencies, formatDate, formatMoney, today, useConvert, useDefaultCurrency, useMoney, type Currency } from '../lib/format'
 import { useMe } from '../lib/team'
 
 const fields: Field[] = [
@@ -32,6 +32,7 @@ export default function Customers() {
   const { data: customers, loading, error, add, update, remove } = useCustomers()
   const money = useMoney()
   const defaultCurrency = useDefaultCurrency()
+  const { convert } = useConvert()
   const { isAdmin } = useMe()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
@@ -114,6 +115,9 @@ export default function Customers() {
               <div>
                 <p className="text-xs text-slate-400">Monthly</p>
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{money(c.mrr, c.currency)}</p>
+                {(c.currency ?? defaultCurrency) !== defaultCurrency && convert(c.mrr, c.currency) !== null && (
+                  <p className="text-xs text-slate-400">≈ {formatMoney(Math.round(convert(c.mrr, c.currency) ?? 0), defaultCurrency)}</p>
+                )}
               </div>
               <Badge>{c.health}</Badge>
             </div>

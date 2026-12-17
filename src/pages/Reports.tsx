@@ -16,7 +16,7 @@ import { useCustomers, useLeads } from '../lib/crmCollections'
 import { Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
 import type { Lead } from '../data/types'
 import { useCrmMode } from '../lib/crmMode'
-import { currencies, formatMoney, useDefaultCurrency, useMoney, useMoneyTotal, type Currency } from '../lib/format'
+import { currencies, formatMoney, rateDay, useConvert, useDefaultCurrency, useMoney, useMoneyTotal, type Currency } from '../lib/format'
 import { DollarSign, TrendingUp, Users, Percent } from 'lucide-react'
 
 const mrrColors = ['#10b981', '#6366f1', '#f59e0b']
@@ -83,15 +83,20 @@ export default function Reports() {
     count: leads.filter((l) => l.status === status).length,
   }))
 
-  // One bar per currency in use: pesos and euros can't share a total.
-  const currencyOf = (c: { currency?: Currency }) => c.currency ?? defaultCurrency
+  // Converted into pesos at today's rates; without rates, one bar per currency.
+  const { convert, rates } = useConvert()
+  const currencyOf = (c: { currency?: Currency }) => (rates ? defaultCurrency : (c.currency ?? defaultCurrency))
   const mrrCurrencies = currencies.filter((cur) => customers.some((c) => currencyOf(c) === cur.value))
   const revenueByPlan = (['Starter', 'Growth', 'Enterprise'] as const).map((plan) => ({
     plan,
     ...Object.fromEntries(
       mrrCurrencies.map((cur) => [
         cur.value,
-        customers.filter((c) => c.plan === plan && currencyOf(c) === cur.value).reduce((sum, c) => sum + c.mrr, 0),
+        Math.round(
+          customers
+            .filter((c) => c.plan === plan && currencyOf(c) === cur.value)
+            .reduce((sum, c) => sum + (convert(c.mrr, c.currency) ?? c.mrr), 0),
+        ),
       ]),
     ),
   }))
@@ -120,7 +125,7 @@ export default function Reports() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total MRR" value={totalMrr} icon={DollarSign} accent="emerald" />
+        <StatCard label="Total MRR" value={totalMrr.value} icon={DollarSign} accent="emerald" trend={totalMrr.detail} />
         <StatCard label="Avg Deal Size" value={money(avgDealSize)} icon={TrendingUp} accent="blue" />
         <StatCard label="Active Customers" value={String(customers.length)} icon={Users} accent="amber" />
         <StatCard label="Qualification Rate" value={`${qualificationRate}%`} icon={Percent} accent="rose" />
@@ -215,7 +220,12 @@ export default function Reports() {
       </Card>
 
       <Card>
-        <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">MRR by Plan</h2>
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">MRR by Plan</h2>
+          {rates && customers.some((c) => (c.currency ?? defaultCurrency) !== defaultCurrency) && (
+            <p className="text-xs text-slate-400">Converted at {rateDay(rates.date)} exchange rates.</p>
+          )}
+        </div>
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={revenueByPlan} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />

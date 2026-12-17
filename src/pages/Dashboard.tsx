@@ -49,7 +49,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
         <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
-        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, mrr)} icon={DollarSign} accent="amber" />
+        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, mrr.value)} icon={DollarSign} accent="amber" trend={customersQuery.loading || customersQuery.error ? undefined : mrr.detail} />
         <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 

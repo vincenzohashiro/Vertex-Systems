@@ -17,7 +17,7 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     // Live updates use a WebSocket to the same server: wss:// for https://.
-    `connect-src 'self'${supabase ? ` ${supabase.origin} ${supabase.protocol === 'https:' ? 'wss' : 'ws'}://${supabase.host}` : ''}`,
+    `connect-src 'self' https://api.frankfurter.dev${supabase ? ` ${supabase.origin} ${supabase.protocol === 'https:' ? 'wss' : 'ws'}://${supabase.host}` : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

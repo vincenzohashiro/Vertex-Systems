@@ -1,0 +1,11 @@
+// Cloudflare Workers hosting: the built site in dist/ is served as static
+// files, with the response headers in public/_headers. No server code.
+// The Supabase URL and anon key are build variables in the Cloudflare
+// dashboard (Settings -> Builds), because Vite bakes them in at build time.
+{
+  "name": "vertex-systems",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

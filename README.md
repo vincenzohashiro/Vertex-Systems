@@ -77,7 +77,7 @@ Don't run `npm run seed` on the real CRM: it loads made-up customers.
 
 **Clocking in:** the box at the top of the CRM sidebar clocks you in and out, shows how long the current shift has run and your total for today, and links to your hours on the Time page.
 
-**Currencies:** each customer is billed in pesos, US dollars or euros (set in the customer's Edit dialog; existing customers stay in pesos). The CRM has no exchange rates, so totals such as monthly recurring revenue are shown per currency, for example "₱45,000 + €1,200", never converted.
+**Currencies:** each customer is billed in pesos, US dollars or euros (set in the customer's Edit dialog; existing customers stay in pesos). Totals such as monthly recurring revenue are converted into pesos at the day's European Central Bank rates (from frankfurter.dev, refreshed every 12 hours), with the original amounts shown underneath; dollar and euro customers also show their peso value. If the rates can't be loaded, totals are shown per currency instead, for example "₱45,000 + €1,200".
 
 **Commission tracking:** every lead added by hand records who added it (the signed-in person), shown as **Added by** on the Leads page and totalled per person in **Reports → Leads Added per Person**. The database sets it, so nobody can add a lead in someone else's name; only an admin can correct it, in the lead's Edit dialog. Leads from the website form or the prospect finder have nobody. Leads added before `0006_lead_research.sql` was run also have nobody; an admin can credit them by hand.
 
