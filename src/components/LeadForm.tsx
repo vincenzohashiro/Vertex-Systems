@@ -1,13 +1,16 @@
-import { ChevronDown, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { AlertTriangle, ChevronDown, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Lead } from '../data/types'
 import { businessNeeds, industryGroups, OTHER, priorityForScore, researchSources, scoreBands, vertexServices } from '../data/leadOptions'
+import { findDuplicates, type DuplicateMatch } from '../lib/duplicates'
 import { errorMessage } from '../lib/errors'
 import { useMe, useTeamMembers } from '../lib/team'
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
 const labelClass = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400'
+
+const NO_LEADS: Lead[] = []
 
 const knownIndustries = industryGroups.flatMap((group) => group.industries.map((industry) => industry.name))
 
@@ -35,10 +38,14 @@ interface LeadFormProps {
   onSave: (draft: LeadDraft, priority: Lead['priority'] | undefined) => Promise<void>
   onCancel?: () => void
   onDelete?: () => Promise<void>
+  /** Leads to check for duplicates against. */
+  existing?: Lead[]
+  /** Refuse to save a lead that is already in the CRM (Add Lead). Editing only warns. */
+  blockDuplicates?: boolean
 }
 
 /** Add Lead and Edit lead. Multiple-choice answers are dropdowns that take several picks. */
-export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete }: LeadFormProps) {
+export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete, existing = NO_LEADS, blockDuplicates = false }: LeadFormProps) {
   const id = useId()
   const [text, setText] = useState({
     company: lead ? lead.company || lead.name : '',
@@ -54,16 +61,32 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
   const [otherIndustry, setOtherIndustry] = useState(knownIndustries.includes(savedIndustry) ? '' : savedIndustry)
   const [needs, setNeeds] = useState<string[]>(lead?.businessNeeds ?? [])
   const [otherNeeds, setOtherNeeds] = useState(() => (lead?.businessNeeds ?? []).filter((n) => !businessNeeds.includes(n)).join(', '))
-  const [services, setServices] = useState<string[]>(lead?.recommendedServices ?? [])
-  const [sources, setSources] = useState<string[]>(lead?.researchSources ?? [])
+  // Typed-in answers are saved as their own list items; "Other" stays ticked for them.
+  const [services, setServices] = useState(() => withOther(lead?.recommendedServices, vertexServices))
+  const [otherService, setOtherService] = useState(() => typedIn(lead?.recommendedServices, vertexServices))
+  const [sources, setSources] = useState(() => withOther(lead?.researchSources, researchSources))
+  const [otherSource, setOtherSource] = useState(() => typedIn(lead?.researchSources, researchSources))
   const [score, setScore] = useState(lead?.prospectScore === undefined ? '' : String(lead.prospectScore))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const duplicates = useMemo(
+    () =>
+      findDuplicates(
+        { company: text.company, name: text.name, email: text.email, phone: text.phone, website: text.website, city: text.city },
+        existing,
+        lead?.id,
+      ),
+    [text.company, text.name, text.email, text.phone, text.website, text.city, existing, lead?.id],
+  )
+
   const field = (name: keyof typeof text) => ({
     id: `${id}-${name}`,
     value: text[name],
-    onChange: (e: { target: { value: string } }) => setText((current) => ({ ...current, [name]: e.target.value })),
+    onChange: (e: { target: { value: string } }) => {
+      setText((current) => ({ ...current, [name]: e.target.value }))
+      setError('') // an old "already a lead" message would no longer be true
+    },
     className: inputClass,
   })
 
@@ -82,6 +105,9 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
     e.preventDefault()
     const t = Object.fromEntries(Object.entries(text).map(([key, value]) => [key, value.trim()])) as typeof text
     if (!t.company) return setError('Business name is required.')
+    if (blockDuplicates && duplicates.same.length > 0) {
+      return setError('This business is already a lead. Update the existing lead on the Leads page instead.')
+    }
     const chosenIndustry = industry === OTHER ? otherIndustry.trim() : industry
     const extraNeeds = otherNeeds.split(',').map((n) => n.trim()).filter(Boolean)
     const allNeeds = [...new Set([...needs.filter((n) => businessNeeds.includes(n)), ...extraNeeds])]
@@ -99,8 +125,8 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
           city: t.city || undefined,
           niche: chosenIndustry || undefined,
           businessNeeds: list(allNeeds),
-          recommendedServices: list(services),
-          researchSources: list(sources),
+          recommendedServices: list(resolveOther(services, otherService)),
+          researchSources: list(resolveOther(sources, otherSource)),
           researchNotes: t.researchNotes || undefined,
           prospectScore: scoreValue,
         },
@@ -178,6 +204,11 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
         </div>
       </div>
 
+      {duplicates.same.length > 0 && (
+        <DuplicateNote tone="same" matches={duplicates.same} blocking={blockDuplicates} />
+      )}
+      {duplicates.similar.length > 0 && <DuplicateNote tone="similar" matches={duplicates.similar} blocking={false} />}
+
       <Choices label="Possible business needs" options={businessNeeds} chosen={needs} onChange={setNeeds}>
         <input
           aria-label="Other needs"
@@ -189,9 +220,30 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
         />
       </Choices>
 
-      <Choices label="Recommended Vertex service" options={vertexServices} chosen={services} onChange={setServices} />
+      <Choices label="Recommended Vertex service" options={vertexServices} chosen={services} onChange={setServices}>
+        {services.includes(OTHER) && (
+          <input
+            aria-label="Other service"
+            placeholder="Which service? Separate several with commas"
+            value={otherService}
+            onChange={(e) => setOtherService(e.target.value)}
+            maxLength={400}
+            className={`${inputClass} mt-2`}
+          />
+        )}
+      </Choices>
 
       <Choices label="Research sources" options={researchSources} chosen={sources} onChange={setSources}>
+        {sources.includes(OTHER) && (
+          <input
+            aria-label="Other source"
+            placeholder="Which source? Separate several with commas"
+            value={otherSource}
+            onChange={(e) => setOtherSource(e.target.value)}
+            maxLength={400}
+            className={`${inputClass} mt-2`}
+          />
+        )}
         <textarea
           aria-label="Links and notes"
           placeholder="Links and notes: what you found and where"
@@ -256,6 +308,56 @@ export default function LeadForm({ lead, submitLabel, onSave, onCancel, onDelete
       </div>
     </form>
   )
+}
+
+/** Existing leads that look like the one being typed in. */
+function DuplicateNote({ tone, matches, blocking }: { tone: 'same' | 'similar'; matches: DuplicateMatch[]; blocking: boolean }) {
+  const same = tone === 'same'
+  return (
+    <div
+      role={same ? 'alert' : 'status'}
+      className={`rounded-lg border px-3 py-2.5 text-sm ${
+        same
+          ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200'
+          : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
+      }`}
+    >
+      <p className="flex items-center gap-1.5 font-medium">
+        <AlertTriangle size={15} aria-hidden className="shrink-0" />
+        {same ? (blocking ? 'Already in the CRM. This lead cannot be added.' : 'Matches another lead') : 'Similar leads already in the CRM'}
+      </p>
+      <ul className="mt-1.5 space-y-1">
+        {matches.slice(0, 3).map(({ lead, reasons }) => (
+          <li key={lead.id}>
+            <span className="font-semibold">{lead.company || lead.name}</span>
+            <span className="opacity-80">
+              {' '}
+              · {lead.status} · added by {lead.addedByName || 'the website or finder'} · {reasons.join(', ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {matches.length > 3 && <p className="mt-1 opacity-80">and {matches.length - 3} more</p>}
+      {same && blocking && <p className="mt-1.5 opacity-80">Find it on the Leads page and update it there.</p>}
+    </div>
+  )
+}
+
+/** Saved picks as ticked options: anything typed in shows as "Other". */
+function withOther(saved: string[] | undefined, options: string[]) {
+  const picks = (saved ?? []).filter((item) => options.includes(item))
+  return (saved ?? []).some((item) => !options.includes(item)) && !picks.includes(OTHER) ? [...picks, OTHER] : picks
+}
+
+/** The typed-in answers among the saved picks, for the "Other" box. */
+const typedIn = (saved: string[] | undefined, options: string[]) =>
+  (saved ?? []).filter((item) => !options.includes(item)).join(', ')
+
+/** Picks to save: "Other" is replaced by what was typed, if anything. */
+function resolveOther(chosen: string[], typed: string) {
+  const extra = typed.split(',').map((item) => item.trim()).filter(Boolean)
+  const picks = chosen.filter((item) => item !== OTHER || extra.length === 0)
+  return [...new Set([...picks, ...(chosen.includes(OTHER) ? extra : [])])]
 }
 
 /** A dropdown for picking any number of options. The closed button lists what was picked. */
@@ -357,11 +459,13 @@ function Choices({
 /** Edit lead, as a modal. Mount it to open it; it closes itself after a save or delete. */
 export function LeadDialog({
   lead,
+  existing,
   onSave,
   onDelete,
   onClose,
 }: {
   lead: Lead
+  existing?: Lead[]
   onSave: (draft: LeadDraft & Pick<Lead, 'addedBy' | 'addedByName'>, priority: Lead['priority'] | undefined) => Promise<void>
   onDelete?: () => Promise<void>
   onClose: () => void
@@ -426,6 +530,7 @@ export function LeadDialog({
       </div>
       <LeadForm
         lead={lead}
+        existing={existing}
         submitLabel="Save"
         onCancel={onClose}
         onSave={async (draft, priority) => {

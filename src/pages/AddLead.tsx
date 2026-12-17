@@ -11,7 +11,8 @@ import { useMe } from '../lib/team'
 // phones) so the team can judge a business as they add it.
 export default function AddLead() {
   const navigate = useNavigate()
-  const { add } = useLeads()
+  // All leads, for the duplicate check.
+  const { data: existing, add } = useLeads()
   const crmPath = useCrmPath()
   const me = useMe()
 
@@ -36,6 +37,8 @@ export default function AddLead() {
           </p>
           <LeadForm
             submitLabel="Add lead"
+            existing={existing}
+            blockDuplicates
             onSave={async (draft, priority) => {
               await add({
                 ...draft,

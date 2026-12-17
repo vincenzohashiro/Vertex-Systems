@@ -85,8 +85,13 @@ export const businessNeeds = [
   'Connected device or equipment monitoring',
 ]
 
-/** The services on the public site's "Our solutions" section. */
-export const vertexServices = capabilityLayers.flatMap((layer) => layer.services.map((service) => service.name))
+/** The services on the public site's "Our solutions" section, plus other work the team takes on. */
+export const vertexServices = [
+  ...capabilityLayers.flatMap((layer) => layer.services.map((service) => service.name)),
+  'Marketing and SEO',
+  'Outsourcing staff work',
+  OTHER,
+]
 
 export const researchSources = [
   'Google Maps / Business Profile',
@@ -104,6 +109,8 @@ export const researchSources = [
   'Phone call',
   'Referral',
   'Prospect finder',
+  'Outsourcing staff work',
+  OTHER,
 ]
 
 /** Lead score bands, out of 15 (see the client guidelines). */

@@ -564,6 +564,7 @@ export default function Leads() {
       {editing && (
         <LeadDialog
           lead={editing}
+          existing={leads}
           // A new score also sets the priority; otherwise priority stays as set on this page.
           onSave={(draft, priority) =>
             update(editing.id, { ...draft, ...(priority && draft.prospectScore !== editing.prospectScore ? { priority } : {}) })

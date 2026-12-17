@@ -45,7 +45,7 @@ The CRM runs on local mock data (the "Demo data" badge in its top bar confirms t
 
 1. **Create a project** at [supabase.com](https://supabase.com), or restore the existing one if it was paused.
 2. **Create the tables:** SQL Editor → New query, then paste and run these files one at a time, in order:
-   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`. All are safe to re-run.
+   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`, `0007_lead_duplicates.sql`. All are safe to re-run.
 3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on**, and set **Minimum password length to 10** to match the sign-up form. New accounts see nothing until an admin approves them. Leave "Confirm email" off until step 6 is done.
 4. **Allow the reset links:** Authentication → URL Configuration. Set **Site URL** to `https://vertex-systems.online` and add these **Redirect URLs**: `https://vertex-systems.online/**` and `http://localhost:5173/**`. Supabase won't send people back to any other address.
 5. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
@@ -78,6 +78,8 @@ Don't run `npm run seed` on the real CRM: it loads made-up customers.
 **Clocking in:** the box at the top of the CRM sidebar clocks you in and out, shows how long the current shift has run and your total for today, and links to your hours on the Time page.
 
 **Currencies:** each customer is billed in pesos, US dollars or euros (set in the customer's Edit dialog; existing customers stay in pesos). Totals such as monthly recurring revenue are converted into pesos at the day's European Central Bank rates (from frankfurter.dev, refreshed every 12 hours), with the original amounts shown underneath; dollar and euro customers also show their peso value. If the rates can't be loaded, totals are shown per currency instead, for example "₱45,000 + €1,200".
+
+**Duplicate leads:** Add Lead refuses a business that is already a lead: same email, same contact number, same website, or the same business name in the same place. A similar name only shows a warning. The database enforces the same rule (`0007_lead_duplicates.sql`), so a lead can't be re-added to claim it for commission. Website inquiries and the prospect finder are not blocked.
 
 **Commission tracking:** every lead added by hand records who added it (the signed-in person), shown as **Added by** on the Leads page and totalled per person in **Reports → Leads Added per Person**. The database sets it, so nobody can add a lead in someone else's name; only an admin can correct it, in the lead's Edit dialog. Leads from the website form or the prospect finder have nobody. Leads added before `0006_lead_research.sql` was run also have nobody; an admin can credit them by hand.
 

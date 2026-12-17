@@ -11,6 +11,7 @@ export function errorMessage(error: unknown): string {
   if (/'currency' column|customers_currency|column "currency"/i.test(message)) {
     return 'The database needs an update before customers can be saved: ask your admin to run 0006_lead_research.sql.'
   }
+  if (/^Already a lead:/.test(message)) return message
   if (/row-level security/i.test(message)) return "You don't have permission to do that."
   if (/time_entries_order/i.test(message)) return 'The end time must be after the start time.'
   if (/time_entries_one_running/i.test(message)) return 'That person already has a timer running.'

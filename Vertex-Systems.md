@@ -60,6 +60,8 @@ Sign-in hardening (browser side, `src/lib/`): passwords are checked by `password
 
 Customer currency (`customers.currency`, 0006): PHP, USD or EUR; `src/lib/format.ts` has `useMoney(value, currency)` and `useMoneyTotal`, which converts totals into pesos with `src/lib/exchangeRates.ts` (ECB rates from api.frankfurter.dev, in the CSP, cached 12 hours in localStorage) and falls back to per-currency totals when rates are unavailable. The sidebar's `ClockWidget.tsx` uses `useMyTimer` (`src/lib/timeEntries.ts`) and the same `clock_in` / `clock_out` RPCs as the Time page; in the demo it runs on local state only.
 
+Duplicate leads (`0007_lead_duplicates.sql`): a before-insert trigger refuses a lead typed in by a signed-in user when an existing lead matches on normalized email, phone (last 10 digits), website (host, or host + page for Facebook-style sites) or name + city. `src/lib/duplicates.ts` mirrors the same normalizers for the live warning on the form; change both together.
+
 Commission credit (`0006_lead_research.sql`): `leads.added_by` / `added_by_name` are set by the `leads_stamp_added_by` trigger to `auth.uid()` on insert, whatever the browser sends; on update only `is_crm_admin` may change `added_by`, and the name always follows the person's current Team name (`team_members_rename_added_by`). The app shows it on Add Lead, the Leads table and filter, the Edit dialog (admin select) and Reports.
 
 ### Prospect finder (`scripts/prospect-finder/`, `.github/workflows/find-leads.yml`)
