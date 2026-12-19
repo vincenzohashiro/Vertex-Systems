@@ -55,7 +55,7 @@ export default function ZelvariaCaseStudy() {
       )}
 
       <section aria-labelledby="zv-role">
-        <Container className="grid grid-cols-1 gap-12 py-24 lg:grid-cols-12 lg:gap-10">
+        <Container className="grid grid-cols-1 gap-12 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
           <SectionHeader className="lg:col-span-5" title={<span id="zv-role">What we built, and why</span>} />
           <div data-reveal className="rise max-w-[60ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted lg:col-span-7">
             <p>{flagshipProject.role}</p>
@@ -65,7 +65,7 @@ export default function ZelvariaCaseStudy() {
       </section>
 
       <section aria-labelledby="zv-arch" className="border-t border-line bg-paper-deep">
-        <Container className="py-24">
+        <Container className="py-16 sm:py-24">
           <SectionHeader
             title={<span id="zv-arch">How a new player gets in</span>}
             lede="The sign-up flow we designed, from the first visit to a linked game account."
@@ -82,7 +82,7 @@ export default function ZelvariaCaseStudy() {
       </section>
 
       <section aria-labelledby="zv-int" className="border-t border-line">
-        <Container className="py-24">
+        <Container className="py-16 sm:py-24">
           <SectionHeader title={<span id="zv-int">What it connects to</span>} />
           <dl className="mt-12 grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {flagshipProject.integrations.map((node, i) => (

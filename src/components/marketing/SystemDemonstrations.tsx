@@ -5,7 +5,7 @@ import { Container, RowArrow, SectionHeader, stagger } from './site'
 export default function SystemDemonstrations() {
   return (
     <section id="systems" aria-labelledby="systems-title" className="scroll-mt-16">
-      <Container className="grid grid-cols-1 gap-12 py-24 lg:grid-cols-12 lg:gap-10">
+      <Container className="grid grid-cols-1 gap-12 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
         <SectionHeader
           className="lg:col-span-4"
           title={<span id="systems-title">Systems we've built for clients</span>}

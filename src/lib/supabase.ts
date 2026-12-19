@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { REMEMBER_DAYS, rememberExpired, sessionStore, setRemember } from './sessionStore'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -40,6 +41,13 @@ function takeLinkError() {
 
 if (isSupabaseConfigured) takeLinkError()
 
+// A "Keep me signed in" period that ran out while the browser was closed.
+// Recording a choice of "not kept" makes the session store drop the old session.
+if (isSupabaseConfigured && rememberExpired()) {
+  sessionStorage.setItem(authNotes.notice, `Your ${REMEMBER_DAYS} days of staying signed in have ended. Sign in again.`)
+  setRemember(false)
+}
+
 // Checked before the client below takes the code out of the address.
 const arrivedWithResetCode = isSupabaseConfigured && new URLSearchParams(window.location.search).has('code')
 
@@ -52,6 +60,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         // the browser that asked for the reset.
         flowType: 'pkce',
         detectSessionInUrl: true,
+        // localStorage or this browser session only, per "Keep me signed in".
+        storage: sessionStore,
       },
     })
   : null

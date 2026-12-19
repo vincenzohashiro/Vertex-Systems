@@ -4,7 +4,7 @@ import { Container, stagger } from './site'
 export default function CoreMessage() {
   return (
     <section aria-labelledby="message-title" className="on-ink bg-band text-white">
-      <Container className="grid grid-cols-1 gap-10 py-24 lg:grid-cols-12">
+      <Container className="grid grid-cols-1 gap-10 py-16 sm:py-24 lg:grid-cols-12">
         <h2
           id="message-title"
           data-reveal

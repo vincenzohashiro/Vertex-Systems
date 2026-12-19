@@ -39,7 +39,7 @@ const rows: WorkRow[] = [
 export default function ClientWork() {
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-16 border-t border-line">
-      <Container className="py-24">
+      <Container className="py-16 sm:py-24">
         <SectionHeader
           title={<span id="work-title">Work in use today</span>}
           lede="Booking, lead handling and reporting for real businesses, plus one non-commercial case study."

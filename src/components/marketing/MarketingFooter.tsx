@@ -14,8 +14,8 @@ export default function MarketingFooter() {
   return (
     <footer className="on-ink bg-band text-slate-300">
       <Container className="py-16">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-12 md:gap-12">
+          <div className="col-span-2 md:col-span-5">
             <Link to="/" className="inline-flex items-center gap-3" aria-label="Vertex Systems, home">
               <VertexMark tone="onDark" className="h-9 w-auto" />
               <span className="type-wide text-xl font-[750] text-white">Vertex Systems</span>

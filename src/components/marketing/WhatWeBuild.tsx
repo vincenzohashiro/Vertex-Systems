@@ -9,7 +9,7 @@ export default function WhatWeBuild() {
 
   return (
     <section id="build" aria-labelledby="build-title" className="scroll-mt-16 border-t border-line bg-paper-deep">
-      <Container className="py-24">
+      <Container className="py-16 sm:py-24">
         <SectionHeader
           title={<span id="build-title">Our solutions</span>}
           lede="Each one solves a specific problem. They deliver the most when they are built to work together."

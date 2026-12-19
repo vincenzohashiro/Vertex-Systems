@@ -16,6 +16,7 @@ import { useCustomers, useLeads } from '../lib/crmCollections'
 import { Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
 import type { Lead } from '../data/types'
 import { useCrmMode } from '../lib/crmMode'
+import { shortName } from '../lib/team'
 import { currencies, formatMoney, rateDay, useConvert, useDefaultCurrency, useMoney, useMoneyTotal, type Currency } from '../lib/format'
 import { DollarSign, TrendingUp, Users, Percent } from 'lucide-react'
 
@@ -63,6 +64,10 @@ function addedByPerson(leads: Lead[], period: Period, now: Date) {
   }
   return [...rows.values()].sort((a, b) => b.won - a.won || b.added - a.added || a.name.localeCompare(b.name))
 }
+
+
+// Axis labels: 140000 reads better as 140K on a narrow chart.
+const compact = (value: number) => new Intl.NumberFormat('en', { notation: 'compact' }).format(value)
 
 export default function Reports() {
   const { data: leads, loading: leadsLoading, error: leadsError } = useLeads()
@@ -124,21 +129,21 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total MRR" value={totalMrr.value} icon={DollarSign} accent="emerald" trend={totalMrr.detail} />
         <StatCard label="Avg Deal Size" value={money(avgDealSize)} icon={TrendingUp} accent="blue" />
         <StatCard label="Active Customers" value={String(customers.length)} icon={Users} accent="amber" />
         <StatCard label="Qualification Rate" value={`${qualificationRate}%`} icon={Percent} accent="rose" />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">Value of New Leads (6 mo)</h2>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={monthlyPipeline}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
+              <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={40} tickFormatter={compact} />
               <Tooltip formatter={(v) => money(Number(v))} />
               <Bar dataKey="value" fill="#6366f1" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -196,21 +201,21 @@ export default function Reports() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-slate-400">
-                  <th className="pb-2 font-medium">Person</th>
-                  <th className="pb-2 text-right font-medium">Added</th>
-                  <th className="pb-2 text-right font-medium">In progress</th>
-                  <th className="pb-2 text-right font-medium">Won</th>
-                  <th className="pb-2 text-right font-medium">Won value</th>
+                  <th className="pb-2 pr-3 font-medium">Person</th>
+                  <th className="whitespace-nowrap px-2 pb-2 text-right font-medium">Added</th>
+                  <th className="whitespace-nowrap px-2 pb-2 text-right font-medium">Open</th>
+                  <th className="whitespace-nowrap px-2 pb-2 text-right font-medium">Won</th>
+                  <th className="whitespace-nowrap pb-2 pl-2 text-right font-medium">Won value</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums dark:divide-slate-800">
                 {byPerson.map((row) => (
                   <tr key={row.key}>
-                    <td className="py-2.5 font-medium text-slate-800 dark:text-slate-200">{row.name}</td>
-                    <td className="py-2.5 text-right text-slate-600 dark:text-slate-300">{row.added}</td>
-                    <td className="py-2.5 text-right text-slate-600 dark:text-slate-300">{row.working}</td>
-                    <td className="py-2.5 text-right text-slate-600 dark:text-slate-300">{row.won}</td>
-                    <td className="py-2.5 text-right text-slate-600 dark:text-slate-300">{row.wonValue > 0 ? money(row.wonValue) : '-'}</td>
+                    <td className="py-2.5 pr-3 font-medium text-slate-800 dark:text-slate-200" title={row.name}>{shortName(row.name)}</td>
+                    <td className="px-2 py-2.5 text-right text-slate-600 dark:text-slate-300">{row.added}</td>
+                    <td className="px-2 py-2.5 text-right text-slate-600 dark:text-slate-300">{row.working}</td>
+                    <td className="px-2 py-2.5 text-right text-slate-600 dark:text-slate-300">{row.won}</td>
+                    <td className="whitespace-nowrap py-2.5 pl-2 text-right text-slate-600 dark:text-slate-300">{row.wonValue > 0 ? money(row.wonValue) : '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -229,8 +234,8 @@ export default function Reports() {
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={revenueByPlan} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-            <XAxis type="number" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-            <YAxis dataKey="plan" type="category" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={80} />
+            <XAxis type="number" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={compact} />
+            <YAxis dataKey="plan" type="category" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={72} />
             <Tooltip formatter={(v, name) => [formatMoney(Number(v), name as Currency), currencies.find((c) => c.value === name)?.label ?? name]} />
             {mrrCurrencies.length > 1 && <Legend formatter={(value) => currencies.find((c) => c.value === value)?.label ?? value} />}
             {mrrCurrencies.map((cur, i) => (

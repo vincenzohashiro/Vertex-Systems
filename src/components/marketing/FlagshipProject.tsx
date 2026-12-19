@@ -8,7 +8,7 @@ import SectionHeading from './SectionHeading'
 
 export default function FlagshipProject() {
   return (
-    <section id="flagship" className="relative overflow-hidden bg-slate-950 py-24">
+    <section id="flagship" className="relative overflow-hidden bg-slate-950 py-16 sm:py-24">
       <GradientBlob tone="violet" size="xl" />
       <div className="bg-grid pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_20%,black_30%,transparent_100%)]" />
 

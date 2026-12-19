@@ -52,3 +52,6 @@ export function useTeamNames() {
   const members = useTeamMembers()
   return useMemo(() => members.map((m) => m.name), [members])
 }
+
+/** Team members without a name set show as their email; the part before the @ reads as one. */
+export const shortName = (name: string) => (name.includes('@') ? name.slice(0, name.indexOf('@')) : name)

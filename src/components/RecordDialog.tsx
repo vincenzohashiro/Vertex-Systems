@@ -137,7 +137,7 @@ export function RecordForm({ fields, initial, submitLabel, onSave, onCancel, onD
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+          className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-500 active:scale-[0.98] disabled:opacity-60 sm:flex-none sm:py-2"
         >
           {busy ? 'Saving...' : submitLabel}
         </button>
@@ -169,7 +169,7 @@ export default function RecordDialog({ title, submitLabel = 'Save', onClose, onS
         e.preventDefault()
         onClose()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-slate-200 bg-white p-6 text-left shadow-xl backdrop:bg-slate-950/50 dark:border-slate-800 dark:bg-slate-900"
+      className="mx-0 mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-xl backdrop:bg-slate-950/50 sm:m-auto sm:w-[calc(100%-2rem)] sm:rounded-xl sm:p-6 dark:border-slate-800 dark:bg-slate-900 sm:max-w-lg"
     >
       <div className="mb-5 flex items-center justify-between">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>

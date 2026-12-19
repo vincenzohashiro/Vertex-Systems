@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, SlidersHorizontal, UserPlus } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type FocusEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { LeadDialog } from '../components/LeadForm'
@@ -6,7 +6,8 @@ import { convertLead, useBackendConfigured, useCustomers, useLeads } from '../li
 import { useCrmPath } from '../lib/crmMode'
 import { errorMessage } from '../lib/errors'
 import { today, useMoney } from '../lib/format'
-import { useMe, useTeamNames } from '../lib/team'
+import { shortName, useMe, useTeamNames } from '../lib/team'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Lead, LeadPriority, LeadStatus } from '../data/types'
 import { Badge, Card, ErrorNote } from '../components/ui'
 
@@ -332,6 +333,9 @@ export default function Leads() {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Lead | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  // Cards on phones, a table from tablet width up (Tailwind's md).
+  const wide = useMediaQuery('(min-width: 768px)')
 
   useEffect(() => setLeads(data), [data])
 
@@ -400,19 +404,56 @@ export default function Leads() {
     }
   }
 
+  const activeFilters = [niche, city, addedBy, priority !== 'All' ? priority : ''].filter(Boolean).length
+  const statusCount = (s: LeadStatus | 'All') => (s === 'All' ? leads.length : leads.filter((l) => l.status === s).length)
+  const detailFor = (lead: Lead) => (
+    <LeadDetail
+      lead={lead}
+      team={team}
+      isCustomer={customers.data.some((c) => c.leadId === lead.id)}
+      onPatch={(patch) => patchLead(lead.id, patch)}
+      onEdit={() => setEditing(lead)}
+      onConvert={() => convert(lead)}
+    />
+  )
+  const emptyText = loading
+    ? 'Loading...'
+    : loadError
+      ? 'Leads could not be loaded.'
+      : leads.length === 0
+        ? 'No leads yet. Add your first one.'
+        : 'No leads match your filters.'
+  const dash = <span className="text-slate-300 dark:text-slate-600">-</span>
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <input
-          type="text"
-          placeholder="Search by name, company or website..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className={`${inputClass} max-w-sm`}
-        />
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex gap-2 lg:w-full lg:max-w-sm">
+          <input
+            type="search"
+            placeholder="Search leads"
+            aria-label="Search leads"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className={`${inputClass} min-w-0 flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium lg:hidden ${
+              filtersOpen || activeFilters
+                ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300'
+                : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal size={15} />
+            Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </button>
+        </div>
+        <div className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:justify-end`}>
           {niches.length > 0 && (
-            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Industry">
+            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={`${inputClass} lg:!w-auto`} aria-label="Industry">
               <option value="">All industries</option>
               {niches.map((n) => (
                 <option key={n}>{n}</option>
@@ -420,7 +461,7 @@ export default function Leads() {
             </select>
           )}
           {cities.length > 0 && (
-            <select value={city} onChange={(e) => setCity(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Location">
+            <select value={city} onChange={(e) => setCity(e.target.value)} className={`${inputClass} lg:!w-auto`} aria-label="Location">
               <option value="">All locations</option>
               {cities.map((c) => (
                 <option key={c}>{c}</option>
@@ -428,10 +469,12 @@ export default function Leads() {
             </select>
           )}
           {adders.length > 0 && (
-            <select value={addedBy} onChange={(e) => setAddedBy(e.target.value)} className={`${inputClass} !w-auto`} aria-label="Added by">
+            <select value={addedBy} onChange={(e) => setAddedBy(e.target.value)} className={`${inputClass} lg:!w-auto`} aria-label="Added by">
               <option value="">Added by anyone</option>
               {adders.map((n) => (
-                <option key={n}>{n}</option>
+                <option key={n} value={n}>
+                  {shortName(n)}
+                </option>
               ))}
               <option value={NOBODY}>Not added by the team</option>
             </select>
@@ -439,7 +482,7 @@ export default function Leads() {
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as LeadPriority | 'All')}
-            className={`${inputClass} !w-auto`}
+            className={`${inputClass} lg:!w-auto`}
             aria-label="Priority"
           >
             {priorities.map((p) => (
@@ -448,13 +491,13 @@ export default function Leads() {
               </option>
             ))}
           </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${inputClass} !w-auto`} aria-label="Sort">
-            <option value="score">Sort: best score</option>
-            <option value="newest">Sort: newest</option>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${inputClass} lg:!w-auto`} aria-label="Sort">
+            <option value="score">Best score first</option>
+            <option value="newest">Newest first</option>
           </select>
           <Link
             to={crmPath('/leads/new')}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-all hover:bg-blue-500 hover:shadow-md hover:shadow-blue-600/30 active:scale-95"
+            className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-500 active:scale-[0.97] lg:inline-flex"
           >
             <UserPlus size={15} />
             Add Lead
@@ -462,87 +505,136 @@ export default function Leads() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {statuses.map((s) => (
           <button
             key={s}
             onClick={() => setStatus(s)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            aria-pressed={status === s}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               status === s
                 ? 'bg-blue-600 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             {s}
+            <span className={`tabular-nums ${status === s ? 'text-blue-100' : 'text-slate-400'}`}>{statusCount(s)}</span>
           </button>
         ))}
       </div>
 
       <ErrorNote>{loadError || error}</ErrorNote>
 
-      <Card>
+      {/* Phones: one card per lead. Tap to open the details in place. */}
+      {!wide && (
+      <ul className="space-y-3">
+        {filtered.map((lead) => {
+          const open = expanded === lead.id
+          return (
+            <li key={lead.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setExpanded(open ? null : lead.id)}
+                aria-expanded={open}
+                className="block w-full p-4 text-left active:bg-slate-50 dark:active:bg-slate-800/50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ') || lead.email}
+                    </p>
+                  </div>
+                  <ScorePill score={lead.prospectScore} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <Badge>{lead.status}</Badge>
+                  {lead.priority && <Badge>{lead.priority}</Badge>}
+                  <span className="text-xs text-slate-400">{lead.source}</span>
+                  <span className="ml-auto flex items-center gap-1 text-sm font-medium tabular-nums text-slate-700 dark:text-slate-300">
+                    {lead.value > 0 && money(lead.value)}
+                    <ChevronDown size={16} className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                  </span>
+                </div>
+              </button>
+              {open && <div className="border-t border-slate-100 dark:border-slate-800">{detailFor(lead)}</div>}
+            </li>
+          )
+        })}
+        {filtered.length === 0 && <li className="py-10 text-center text-sm text-slate-400">{emptyText}</li>}
+      </ul>
+      )}
+
+      {wide && (
+      <Card className="!p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wide text-slate-400">
-                <th className="w-6 pb-3" />
-                <th className="pb-3 font-medium">Score</th>
-                <th className="pb-3 font-medium">Priority</th>
-                <th className="pb-3 font-medium">Business</th>
-                <th className="pb-3 font-medium">Contact</th>
-                <th className="pb-3 font-medium">Status</th>
-                <th className="pb-3 font-medium">Source</th>
-                <th className="pb-3 font-medium">Value</th>
-                <th className="pb-3 pr-4 font-medium">Owner</th>
-                <th className="pb-3 font-medium">Added by</th>
+              <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400 dark:border-slate-800">
+                <th className="w-9 py-3 pl-4" />
+                <th className="px-3 py-3 font-medium">Business</th>
+                <th className="px-3 py-3 font-medium">Contact</th>
+                <th className="px-3 py-3 font-medium">Score</th>
+                <th className="px-3 py-3 font-medium">Status</th>
+                <th className="px-3 py-3 text-right font-medium">Value</th>
+                <th className="py-3 pl-3 pr-4 font-medium">Owner</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filtered.map((lead) => {
                 const open = expanded === lead.id
+                const addedByOther = lead.addedByName && lead.addedByName !== lead.owner
                 return (
                   <Fragment key={lead.id}>
                     <tr
                       onClick={() => setExpanded(open ? null : lead.id)}
-                      className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      className={`cursor-pointer align-top transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${open ? 'bg-slate-50/80 dark:bg-slate-800/40' : ''}`}
                     >
-                      <td className="py-3 text-slate-400">{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
-                      <td className="py-3">
-                        <ScorePill score={lead.prospectScore} />
+                      <td className="py-4 pl-4 text-slate-400">
+                        <ChevronRight size={15} className={`mt-0.5 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
                       </td>
-                      <td className="py-3">{lead.priority ? <Badge>{lead.priority}</Badge> : <span className="text-slate-300 dark:text-slate-600">-</span>}</td>
-                      <td className="py-3">
-                        <p className="font-medium text-slate-800 dark:text-slate-200">{lead.company || lead.name}</p>
-                        {lead.name && lead.name !== lead.company && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{lead.name}</p>
+                      <td className="min-w-[11rem] px-3 py-4">
+                        <p className="font-medium text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ')}
+                        </p>
+                      </td>
+                      <td className="max-w-[13rem] px-3 py-4 text-slate-600 dark:text-slate-400">
+                        <p className="truncate" title={lead.email}>
+                          {lead.email || <span className="text-slate-300 dark:text-slate-600">No email</span>}
+                        </p>
+                        <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400">{lead.phone}</p>
+                      </td>
+                      <td className="px-3 py-4">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <ScorePill score={lead.prospectScore} />
+                          {lead.priority && <span className="text-xs text-slate-500 dark:text-slate-400">{lead.priority} priority</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-4">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <Badge>{lead.status}</Badge>
+                          <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">{lead.source}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                        {lead.value > 0 ? money(lead.value) : dash}
+                      </td>
+                      <td className="py-4 pl-3 pr-4">
+                        <p className="whitespace-nowrap text-slate-700 dark:text-slate-300" title={lead.owner}>
+                          {lead.owner ? shortName(lead.owner) : <span className="text-slate-400">Unassigned</span>}
+                        </p>
+                        {addedByOther && (
+                          <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400" title={lead.addedByName}>
+                            Added by {shortName(lead.addedByName!)}
+                          </p>
                         )}
-                        {lead.city && <p className="text-xs text-slate-500 dark:text-slate-400">{lead.city}</p>}
                       </td>
-                      <td className="py-3 text-slate-500 dark:text-slate-400">
-                        <div>{lead.email || <span className="text-slate-300 dark:text-slate-600">no email</span>}</div>
-                        <div className="text-xs">{lead.phone}</div>
-                      </td>
-                      <td className="py-3">
-                        <Badge>{lead.status}</Badge>
-                      </td>
-                      <td className="py-3 text-slate-500 dark:text-slate-400">{lead.source}</td>
-                      <td className="py-3 text-slate-700 dark:text-slate-300">
-                        {lead.value > 0 ? money(lead.value) : '-'}
-                      </td>
-                      <td className="py-3 pr-4 text-slate-500 dark:text-slate-400">{lead.owner || '-'}</td>
-                      <td className="py-3 text-slate-500 dark:text-slate-400">{lead.addedByName || '-'}</td>
                     </tr>
                     {open && (
                       <tr>
-                        <td colSpan={10} className="p-0">
-                          <LeadDetail
-                            lead={lead}
-                            team={team}
-                            isCustomer={customers.data.some((c) => c.leadId === lead.id)}
-                            onPatch={(patch) => patchLead(lead.id, patch)}
-                            onEdit={() => setEditing(lead)}
-                            onConvert={() => convert(lead)}
-                          />
+                        <td colSpan={7} className="p-0">
+                          {detailFor(lead)}
                         </td>
                       </tr>
                     )}
@@ -551,8 +643,8 @@ export default function Leads() {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-400">
-                    {loading ? 'Loading...' : loadError ? 'Leads could not be loaded.' : leads.length === 0 ? 'No leads yet. Add your first one.' : 'No leads match your filters.'}
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                    {emptyText}
                   </td>
                 </tr>
               )}
@@ -560,6 +652,7 @@ export default function Leads() {
           </table>
         </div>
       </Card>
+      )}
 
       {editing && (
         <LeadDialog

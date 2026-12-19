@@ -47,7 +47,7 @@ export function DeviceReadout() {
 export default function FeaturedDevice() {
   return (
     <section aria-labelledby="featured-title" className="on-ink bg-band text-white">
-      <Container className="grid grid-cols-1 gap-14 py-24 lg:grid-cols-12 lg:gap-10">
+      <Container className="grid grid-cols-1 gap-14 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
         <div data-reveal className="rise lg:col-span-6">
           <StatusLight onInk>Featured project, {powerBank.status.toLowerCase()}</StatusLight>
           <h2 id="featured-title" className="type-wide mt-5 text-[2.4rem] font-[760] leading-[1] sm:text-[3.1rem]">

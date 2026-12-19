@@ -5,7 +5,7 @@ import { Container, RowArrow, SectionHeader, stagger } from './site'
 export default function AboutTeam() {
   return (
     <section id="about" aria-labelledby="about-title" className="scroll-mt-16 border-t border-line">
-      <Container className="grid grid-cols-1 gap-12 py-24 lg:grid-cols-12 lg:gap-10">
+      <Container className="grid grid-cols-1 gap-12 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
         <SectionHeader className="lg:col-span-5" title={<span id="about-title">Who you’ll work with</span>} lede={teamBlurb} />
 
         <ul className="lg:col-span-6 lg:col-start-7">

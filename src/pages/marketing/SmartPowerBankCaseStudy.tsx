@@ -42,7 +42,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* Try it */}
       <section aria-labelledby="pb-try" className="on-ink bg-band text-white">
-        <Container className="py-20">
+        <Container className="py-14 sm:py-20">
           <SectionHeader
             onInk
             title={<span id="pb-try">Try the logic</span>}
@@ -56,7 +56,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* Features */}
       <section aria-labelledby="pb-features">
-        <Container className="py-24">
+        <Container className="py-16 sm:py-24">
           <SectionHeader title={<span id="pb-features">What it does</span>} lede="Eight features, agreed with the client up front." />
           <dl className="mt-12 grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {powerBank.features.map((feature, i) => (
@@ -71,7 +71,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* How it's connected */}
       <section aria-labelledby="pb-chain" className="border-t border-line bg-paper-deep">
-        <Container className="py-24">
+        <Container className="py-16 sm:py-24">
           <SectionHeader
             title={<span id="pb-chain">From a fall to a text message</span>}
             lede="Every layer of this is ours: the circuit, the code on the chip, the radio link, the app and the alert."
@@ -94,7 +94,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* Detection + hardware */}
       <section aria-labelledby="pb-detect" className="border-t border-line">
-        <Container className="grid grid-cols-1 gap-16 py-24 lg:grid-cols-12 lg:gap-10">
+        <Container className="grid grid-cols-1 gap-16 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <SectionHeader title={<span id="pb-detect">Telling a fall from a bump</span>} />
             <div data-reveal className="rise mt-6 max-w-[58ch] space-y-4 text-[1.0625rem] leading-relaxed text-muted">
@@ -125,7 +125,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* Progress */}
       <section aria-labelledby="pb-progress" className="border-t border-line bg-paper-deep">
-        <Container className="py-24">
+        <Container className="py-16 sm:py-24">
           <SectionHeader
             title={<span id="pb-progress">Where it stands</span>}
             lede="Delivered in milestones, each with proof the client can check: videos of every part passing its test, then a working build."
@@ -151,7 +151,7 @@ export default function SmartPowerBankCaseStudy() {
 
       {/* CTA */}
       <section className="border-t border-line">
-        <Container className="flex flex-col items-start justify-between gap-8 py-20 lg:flex-row lg:items-end">
+        <Container className="flex flex-col items-start justify-between gap-8 py-14 sm:py-20 lg:flex-row lg:items-end">
           <div>
             <h2 className="type-wide text-[2.1rem] font-[760] leading-[1.02] sm:text-[2.6rem]">Have a device in mind?</h2>
             <p className="mt-3 max-w-[52ch] text-[1.0625rem] text-muted">

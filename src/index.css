@@ -410,6 +410,34 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Phones: iOS zooms the page into any field under 16px, and taps should not
+   flash grey or wait for a double-tap. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+a,
+button,
+summary,
+label,
+select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* A horizontal row that scrolls by touch without showing a scrollbar. */
+.scroll-row {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
 ::selection {
   background-color: var(--color-brand-200);
   color: var(--color-brand-900);

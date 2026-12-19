@@ -19,7 +19,7 @@ interface SystemStubPageProps {
 
 export default function SystemStubPage({ title, tagline, features, children, topic = 'CRM or business system' }: SystemStubPageProps) {
   return (
-    <Container className="pb-24 pt-12">
+    <Container className="pb-16 sm:pb-24 pt-12">
       <BackLink to="/">Vertex Systems</BackLink>
 
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">

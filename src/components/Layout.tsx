@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { useCrmMode } from '../lib/crmMode'
 import { useIdleSignOut } from '../lib/useIdleSignOut'
+import MobileTabBar from './MobileTabBar'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
@@ -31,14 +32,15 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="flex h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="flex h-dvh bg-slate-50 dark:bg-slate-950">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar title={title} onMenu={() => setMenuOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:pb-6">
           <Outlet />
         </main>
       </div>
+      <MobileTabBar onMore={() => setMenuOpen(true)} />
     </div>
   )
 }

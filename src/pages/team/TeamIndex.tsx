@@ -4,7 +4,7 @@ import { teamBlurb, teamMembers } from '../../data/marketing'
 
 export default function TeamIndex() {
   return (
-    <Container className="pb-24 pt-12">
+    <Container className="pb-16 sm:pb-24 pt-12">
       <BackLink to="/">Vertex Systems</BackLink>
       <SectionHeader as="h1" className="mt-8" title="The team" lede={teamBlurb} />
 

@@ -90,6 +90,7 @@ Anyone can change their own name on the Team page, and their password with the k
 - **Access rules live in the database** (Row Level Security, migrations 0002 to 0005), not in the page. Signed-out visitors can read nothing and can only call `submit_inquiry`.
 - **Passwords:** at least 10 characters, no common passwords, no name or email inside. Changing a password signs out every other device.
 - **Idle sign-out:** after 30 minutes without activity in any CRM tab, the browser is signed out. The CRM also refuses to run inside another site's frame.
+- **Keep me signed in:** off by default. Off, the sign-in lasts until the browser closes (sessionStorage, shared between open tabs) and the idle sign-out applies. On, it lasts 30 days on that device (localStorage) with no idle sign-out. Supabase keeps the session in browser storage, not in a cookie.
 - **Content Security Policy:** the published page only loads code from this site, and only talks to Supabase (see `vite.config.ts`). Add a domain there before using a new outside service, or it will be blocked.
 - **What only the Supabase dashboard can do:** steps 3, 4 and 6 above. Supabase Pro adds leaked-password checks (Authentication → Attack Protection).
 - Approve only people you expect, and suspend people the day they leave.

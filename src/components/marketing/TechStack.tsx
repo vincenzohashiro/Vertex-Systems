@@ -20,7 +20,7 @@ function Pill({ item }: { item: string }) {
 // in src/index.css for the reduced-motion override).
 export default function TechStack() {
   return (
-    <section className="bg-slate-50 py-24 dark:bg-slate-900/40">
+    <section className="bg-slate-50 py-16 sm:py-24 dark:bg-slate-900/40">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeading eyebrow="Tools & Technologies" description="The languages, platforms, and tools behind the systems we build.">
           What We Work With

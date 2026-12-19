@@ -80,7 +80,7 @@ const projects = [
 
 export default function VincentMangaliliProfile() {
   return (
-    <div className="mx-auto max-w-4xl px-6 pb-24 pt-12 sm:px-10">
+    <div className="mx-auto max-w-4xl px-6 pb-16 sm:pb-24 pt-12 sm:px-10">
       <BackLink to="/team">The team</BackLink>
 
       <div className="mt-8 flex items-center gap-5">

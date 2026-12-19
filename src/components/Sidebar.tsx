@@ -11,6 +11,7 @@ import {
   Shield,
   Clock,
 } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useCrmMode } from '../lib/crmMode'
 import ClockWidget from './ClockWidget'
@@ -35,10 +36,26 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   const { demo, base } = useCrmMode()
   const visibleLinks = links.filter((link) => !(demo && 'realOnly' in link))
 
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   return (
     <>
-    {open && <div aria-hidden onClick={onClose} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden" />}
-    <aside className={`${open ? 'fixed inset-y-0 left-0 z-40 flex' : 'hidden'} h-full w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:static lg:flex dark:border-slate-800 dark:bg-slate-900`}>
+    <div
+      aria-hidden
+      onClick={onClose}
+      className={`fixed inset-0 z-30 bg-slate-950/50 transition-opacity duration-300 lg:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+    />
+    {/* Phones and tablets: a drawer that slides in from the left. Desktop: always shown. */}
+    <aside
+      className={`fixed inset-y-0 left-0 z-40 flex h-full w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:static lg:visible lg:w-60 lg:translate-x-0 lg:pb-0 dark:border-slate-800 dark:bg-slate-900 ${
+        open ? 'visible translate-x-0' : 'invisible -translate-x-full'
+      }`}
+    >
       <Link to="/" className="flex items-center gap-2 px-5 py-5">
         <VertexMark className="h-8 w-auto" />
         <span className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
@@ -54,7 +71,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
             end={end}
             onClick={onClose}
             className={({ isActive }) =>
-              `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              `relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2 ${
                 isActive
                   ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'

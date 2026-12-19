@@ -9,10 +9,10 @@ export default function Hero() {
 
   return (
     <section aria-labelledby="hero-title" className="border-b border-line">
-      <Container className="pb-20 pt-16 sm:pt-24">
+      <Container className="pb-14 pt-12 sm:pb-20 sm:pt-24">
         <h1
           id="hero-title"
-          className="type-wide max-w-[15ch] text-[clamp(2.75rem,7.4vw,6rem)] font-[780] leading-[0.94] text-ink"
+          className="type-wide max-w-[15ch] text-[clamp(2.5rem,7.4vw,6rem)] font-[780] leading-[0.94] text-ink"
         >
           We build the systems behind modern businesses.
         </h1>
@@ -22,7 +22,7 @@ export default function Hero() {
             From custom software development to intelligent business automation, Vertex Systems designs and integrates
             technology that simplifies operations, connects business processes, and drives sustainable growth.
           </p>
-          <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+          <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap lg:col-span-5 lg:justify-end">
             <CtaButton to={inquiryPath()}>Discuss your project</CtaButton>
             <CtaButton onClick={() => goToSection('build')} variant="outline">
               Explore our solutions

@@ -5,7 +5,7 @@ import { Container, SectionHeader, stagger } from './site'
 export default function HowWeWork() {
   return (
     <section id="process" aria-labelledby="process-title" className="scroll-mt-16 border-t border-line bg-paper-deep">
-      <Container className="py-24">
+      <Container className="py-16 sm:py-24">
         <SectionHeader
           title={<span id="process-title">How a project runs</span>}
           lede="We start with how your business works, not with a product to sell you."

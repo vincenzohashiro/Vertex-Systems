@@ -6,7 +6,7 @@ import TiltCard from './TiltCard'
 
 export default function BeyondWebsites() {
   return (
-    <section id="beyond-websites" className="mx-auto max-w-6xl px-6 py-24">
+    <section id="beyond-websites" className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
       <SectionHeading
         eyebrow="Capabilities"
         description="We don't just build websites. This is what our small technical team can build behind them: the systems that run the business day to day."

@@ -4,7 +4,7 @@ import { Container, SectionHeader, stagger } from './site'
 export default function Industries() {
   return (
     <section id="industries" aria-labelledby="industries-title" className="scroll-mt-16">
-      <Container className="grid grid-cols-1 gap-12 py-24 lg:grid-cols-12 lg:gap-10">
+      <Container className="grid grid-cols-1 gap-12 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
         <SectionHeader
           className="lg:col-span-4"
           title={<span id="industries-title">Who we build for</span>}

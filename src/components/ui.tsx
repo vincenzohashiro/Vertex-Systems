@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 ${className}`}
+      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors duration-200 sm:p-5 dark:border-slate-800 dark:bg-slate-900 ${className}`}
     >
       {children}
     </div>
@@ -34,15 +34,15 @@ export function StatCard({
   trend?: string
 }) {
   return (
-    <Card className="flex items-start justify-between">
-      <div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">{value}</p>
-        {trend && <p className="mt-1 text-xs text-slate-400">{trend}</p>}
+    <Card className="min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium leading-tight text-slate-500 sm:text-sm dark:text-slate-400">{label}</p>
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${accentClasses[accent]}`}>
+          <Icon size={18} />
+        </div>
       </div>
-      <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${accentClasses[accent]}`}>
-        <Icon size={20} />
-      </div>
+      <p className="mt-1 break-words text-xl font-semibold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl dark:text-slate-100">{value}</p>
+      {trend && <p className="mt-1 text-xs leading-snug text-slate-400">{trend}</p>}
     </Card>
   )
 }
@@ -74,7 +74,7 @@ const badgeColors: Record<string, string> = {
 export function Badge({ children }: { children: string }) {
   const color = badgeColors[children] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${color}`}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${color}`}>
       {children}
     </span>
   )

@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { errorMessage } from './errors'
+import { setRemember } from './sessionStore'
 import { authNotes, isSupabaseConfigured, supabase } from './supabase'
 import { markActive } from './useIdleSignOut'
 
@@ -20,7 +21,8 @@ interface AuthContextValue {
   /** Set when the access check itself failed, as opposed to access being pending. */
   accessError: string | null
   recheckAccess: () => Promise<void>
-  signIn: (email: string, password: string) => Promise<void>
+  /** remember: "Keep me signed in" on this device (see sessionStore.ts). */
+  signIn: (email: string, password: string, remember: boolean) => Promise<void>
   /** needsEmailConfirmation is true if a confirmation email was sent and no session exists yet. */
   signUp: (fullName: string, email: string, password: string) => Promise<{ needsEmailConfirmation: boolean }>
   signOut: () => Promise<void>
@@ -102,8 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     member: member?.id === user?.id ? member : null,
     accessError,
     recheckAccess,
-    signIn: async (email, password) => {
+    signIn: async (email, password, remember) => {
       if (!supabase) return
+      setRemember(remember)
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
       markActive()

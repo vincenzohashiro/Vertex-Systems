@@ -6,7 +6,7 @@ import { Container, stagger } from './site'
 export default function ContactForm() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="on-ink scroll-mt-16 bg-band text-white">
-      <Container className="grid grid-cols-1 gap-14 py-24 lg:grid-cols-12 lg:gap-10">
+      <Container className="grid grid-cols-1 gap-14 py-16 sm:py-24 lg:grid-cols-12 lg:gap-10">
         <div data-reveal className="rise lg:col-span-5">
           {/* The PNG has wide white margins; scaling inside a clipped card trims them. */}
           <div className="mb-10 w-fit overflow-hidden rounded-md bg-white">

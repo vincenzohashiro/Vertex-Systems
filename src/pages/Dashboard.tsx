@@ -44,16 +44,16 @@ export default function Dashboard() {
     query.loading || query.error ? '–' : value
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <ErrorNote>{error}</ErrorNote>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
         <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
-        <StatCard label="Monthly Recurring Revenue" value={stat(customersQuery, mrr.value)} icon={DollarSign} accent="amber" trend={customersQuery.loading || customersQuery.error ? undefined : mrr.detail} />
+        <StatCard label="Monthly Revenue" value={stat(customersQuery, mrr.value)} icon={DollarSign} accent="amber" trend={customersQuery.loading || customersQuery.error ? undefined : mrr.detail} />
         <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Upcoming Appointments</h2>
@@ -63,12 +63,12 @@ export default function Dashboard() {
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {upcoming.map((a) => (
-              <div key={a.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-                <div>
+              <div key={a.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{a.title}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{a.with}</p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <p className="text-sm text-slate-700 dark:text-slate-300">{formatDate(a.date)}</p>
                   <p className="text-xs text-slate-400">{a.time}</p>
                 </div>
@@ -119,20 +119,23 @@ export default function Dashboard() {
             <thead>
               <tr className="text-xs uppercase tracking-wide text-slate-400">
                 <th className="pb-2 font-medium">Lead</th>
-                <th className="pb-2 font-medium">Company</th>
+                <th className="hidden pb-2 font-medium sm:table-cell">Company</th>
                 <th className="pb-2 font-medium">Status</th>
-                <th className="pb-2 font-medium">Value</th>
+                <th className="pb-2 text-right font-medium">Value</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {openLeads.slice(0, 5).map((lead) => (
                 <tr key={lead.id}>
-                  <td className="py-2.5 font-medium text-slate-800 dark:text-slate-200">{lead.name}</td>
-                  <td className="py-2.5 text-slate-500 dark:text-slate-400">{lead.company}</td>
-                  <td className="py-2.5">
+                  <td className="py-2.5 pr-3">
+                    <p className="font-medium text-slate-800 dark:text-slate-200">{lead.name}</p>
+                    <p className="text-xs text-slate-500 sm:hidden dark:text-slate-400">{lead.company}</p>
+                  </td>
+                  <td className="hidden py-2.5 pr-3 text-slate-500 sm:table-cell dark:text-slate-400">{lead.company}</td>
+                  <td className="py-2.5 pr-3">
                     <Badge>{lead.status}</Badge>
                   </td>
-                  <td className="py-2.5 text-slate-700 dark:text-slate-300">{lead.value > 0 ? money(lead.value) : '-'}</td>
+                  <td className="whitespace-nowrap py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">{lead.value > 0 ? money(lead.value) : '-'}</td>
                 </tr>
               ))}
             </tbody>
