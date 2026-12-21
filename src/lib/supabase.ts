@@ -89,3 +89,22 @@ if (supabase && arrivedWithResetCode) {
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
 }
+
+/**
+ * Checks a password without touching this tab's session. Signing in again on
+ * the main client would replace a two-step-verified session with a
+ * password-only one, and the CRM would ask for the code again mid-task.
+ */
+export async function passwordIsCorrect(email: string, password: string) {
+  const check = createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'vertex-crm-password-check' },
+  })
+  const { error } = await check.auth.signInWithPassword({ email, password })
+  if (error) {
+    if (/invalid login credentials/i.test(error.message)) return false
+    throw error
+  }
+  // Ends only this throwaway session; the change that follows signs out the rest.
+  await check.auth.signOut({ scope: 'local' })
+  return true
+}

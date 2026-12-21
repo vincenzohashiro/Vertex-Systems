@@ -65,6 +65,9 @@ const badgeColors: Record<string, string> = {
   // booking status
   Confirmed: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   Pending: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+  // two-step verification (Team page)
+  'Two-step on': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+  'Two-step off': 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
   // task priority
   High: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
   Medium: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',

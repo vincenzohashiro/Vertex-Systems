@@ -2,7 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { errorMessage } from './errors'
 import { setRemember } from './sessionStore'
-import { authNotes, isSupabaseConfigured, supabase } from './supabase'
+import { authNotes, isSupabaseConfigured, passwordIsCorrect, supabase } from './supabase'
 import { markActive } from './useIdleSignOut'
 
 export interface TeamMember {
@@ -28,11 +28,38 @@ interface AuthContextValue {
   signOut: () => Promise<void>
   /** Emails a reset link. Succeeds whether or not the account exists. */
   requestPasswordReset: (email: string) => Promise<void>
+  mfa: MfaState
+  /** Whether this account has two-step verification turned on. */
+  mfaEnrolled: boolean
+  /** Turns two-step verification off for this account. */
+  disableMfa: () => Promise<void>
+  /** Creates a new authenticator for this account, to scan and then confirm with verifyMfa. */
+  startMfaSetup: () => Promise<MfaSetup>
+  /** Confirms a 6-digit code. factorId is the one from startMfaSetup, or omitted to use the account's authenticator. */
+  verifyMfa: (code: string, factorId?: string) => Promise<void>
   /** currentPassword is null only after a reset link signed this tab in. Signs out every other device. */
   changePassword: (newPassword: string, currentPassword: string | null) => Promise<void>
 }
 
+/**
+ * Optional two-step verification (0008_two_step.sql). Once an account turns it
+ * on, the database only opens CRM data to its sessions that passed the code.
+ * verify: the account has it on and this session hasn't entered the code yet.
+ */
+export type MfaState = 'checking' | 'verify' | 'ok'
+
+export interface MfaSetup {
+  factorId: string
+  /** SVG data URL of the QR code to scan. */
+  qrCode: string
+  /** The same key, for typing into the app by hand. */
+  secret: string
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+const codeError = (message: string) =>
+  new Error(/invalid|expired|totp/i.test(message) ? 'That code is wrong or has expired. Enter the newest code from your app.' : message)
 
 async function fetchMember(user: User): Promise<TeamMember> {
   const client = supabase!
@@ -56,18 +83,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [member, setMember] = useState<TeamMember | null>(null)
   const [accessError, setAccessError] = useState<string | null>(null)
+  const [mfa, setMfa] = useState<MfaState>('checking')
+  const [mfaEnrolled, setMfaEnrolled] = useState(false)
+
+  const refreshMfa = useCallback(async () => {
+    if (!supabase) return
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    // If this can't be read, let them in: the database still enforces the code.
+    if (error || !data) return setMfa('ok')
+    // Not nextLevel: it stays aal2 for a verified session after the authenticator is removed.
+    const { data: current } = await supabase.auth.getSession()
+    const enrolled = Boolean(current.session?.user.factors?.some((f) => f.status === 'verified'))
+    setMfaEnrolled(enrolled)
+    setMfa(enrolled && data.currentLevel !== 'aal2' ? 'verify' : 'ok')
+  }, [])
 
   useEffect(() => {
     if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Outside the callback: calling the client from inside it can deadlock.
+      if (session && event !== 'INITIAL_SESSION') setTimeout(() => void refreshMfa(), 0)
       const next = session?.user ?? null
       // Supabase re-emits the session on every tab focus; keep the same object
       // so that doesn't look like a new sign-in.
-      setUser((current) => (current?.id === next?.id ? current : next))
+      setUser((current) => {
+        // The first "no session" answer can arrive after a sign-in finished
+        // (sessionStore.ts waits briefly for other tabs). A real sign-out
+        // always comes as SIGNED_OUT, so a late empty INITIAL_SESSION is stale.
+        if (event === 'INITIAL_SESSION' && !next && current) return current
+        return current?.id === next?.id ? current : next
+      })
       setLoading(false)
     })
     return () => data.subscription.unsubscribe()
-  }, [])
+  }, [refreshMfa])
+
+  useEffect(() => {
+    if (user) void refreshMfa()
+    else setMfa('checking')
+  }, [user, refreshMfa])
 
   const recheckAccess = useCallback(async () => {
     if (!user) return
@@ -118,6 +172,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { needsEmailConfirmation: !data.session }
     },
     signOut,
+    mfa,
+    mfaEnrolled,
+    disableMfa: async () => {
+      if (!supabase) return
+      const { data, error } = await supabase.auth.mfa.listFactors()
+      if (error) throw error
+      for (const factor of data.all) {
+        if (factor.factor_type !== 'totp') continue
+        const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: factor.id })
+        if (removeError) throw removeError
+      }
+      // Picks up the account's new list of authenticators.
+      await supabase.auth.refreshSession()
+      await refreshMfa()
+    },
+    startMfaSetup: async () => {
+      if (!supabase) throw new Error('Sign-in is not set up.')
+      const { data: list, error: listError } = await supabase.auth.mfa.listFactors()
+      if (listError) throw listError
+      // A setup that was started and never confirmed would block a new one.
+      for (const factor of list.all) {
+        if (factor.factor_type === 'totp' && factor.status !== 'verified') {
+          await supabase.auth.mfa.unenroll({ factorId: factor.id })
+        }
+      }
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)}`,
+        issuer: 'Vertex Systems CRM',
+      })
+      if (error) throw error
+      return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret }
+    },
+    verifyMfa: async (code, factorId) => {
+      if (!supabase) return
+      let id = factorId
+      if (!id) {
+        const { data, error } = await supabase.auth.mfa.listFactors()
+        if (error) throw error
+        id = data.totp[0]?.id
+        if (!id) throw new Error('No authenticator is set up for this account. Sign out and in again to set one up.')
+      }
+      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code })
+      if (error) throw codeError(error.message)
+      markActive()
+      await refreshMfa()
+    },
     requestPasswordReset: async (email) => {
       if (!supabase) return
       // The site's address without its "#/..." page: the link comes back with
@@ -129,11 +230,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     changePassword: async (newPassword, currentPassword) => {
       if (!supabase || !user?.email) return
-      if (currentPassword !== null) {
-        const check = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword })
-        if (check.error) {
-          throw new Error(/invalid login credentials/i.test(check.error.message) ? 'Your current password is wrong.' : check.error.message)
-        }
+      if (currentPassword !== null && !(await passwordIsCorrect(user.email, currentPassword))) {
+        throw new Error('Your current password is wrong.')
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw error

@@ -45,7 +45,7 @@ The CRM runs on local mock data (the "Demo data" badge in its top bar confirms t
 
 1. **Create a project** at [supabase.com](https://supabase.com), or restore the existing one if it was paused.
 2. **Create the tables:** SQL Editor → New query, then paste and run these files one at a time, in order:
-   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`, `0007_lead_duplicates.sql`. All are safe to re-run.
+   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`, `0007_lead_duplicates.sql`, `0008_two_step.sql`. All are safe to re-run.
 3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on**, and set **Minimum password length to 10** to match the sign-up form. New accounts see nothing until an admin approves them. Leave "Confirm email" off until step 6 is done.
 4. **Allow the reset links:** Authentication → URL Configuration. Set **Site URL** to `https://vertex-systems.online` and add these **Redirect URLs**: `https://vertex-systems.online/**` and `http://localhost:5173/**`. Supabase won't send people back to any other address.
 5. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
@@ -88,6 +88,7 @@ Anyone can change their own name on the Team page, and their password with the k
 ### Security
 
 - **Access rules live in the database** (Row Level Security, migrations 0002 to 0005), not in the page. Signed-out visitors can read nothing and can only call `submit_inquiry`.
+- **Two-step verification (optional, per person):** anyone can turn it on for their own account on the Team page ("Two-step verification" under Your account) with an authenticator app. Once on, the database refuses that account's data to any session that hasn't entered the code (migration 0008), so a stolen password alone opens nothing. Accounts without it work as before. Admins see who has it on and can **Reset two-step** for someone who lost their phone (it also signs them out everywhere). If the only admin loses theirs, run in the SQL Editor: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'you@example.com');`
 - **Passwords:** at least 10 characters, no common passwords, no name or email inside. Changing a password signs out every other device.
 - **Idle sign-out:** after 30 minutes without activity in any CRM tab, the browser is signed out. The CRM also refuses to run inside another site's frame.
 - **Keep me signed in:** off by default. Off, the sign-in lasts until the browser closes (sessionStorage, shared between open tabs) and the idle sign-out applies. On, it lasts 30 days on that device (localStorage) with no idle sign-out. Supabase keeps the session in browser storage, not in a cookie.
@@ -149,13 +150,16 @@ src/
     Sidebar.tsx, Layout.tsx, Topbar.tsx, ProtectedRoute.tsx   CRM app shell
   pages/
     marketing/, team/, systems/   marketing pages, team profiles, system-demo previews
-    Dashboard.tsx, Leads.tsx, ...   CRM pages (mounted under /systems/crm), plus Login.tsx
+    Dashboard.tsx, Leads.tsx, ...   CRM pages (mounted under /systems/crm), loaded only when the CRM is opened; plus Login.tsx
 supabase/
   migrations/0001_crm.sql               tables, Row Level Security, Realtime
   migrations/0002_team_approval.sql     accounts need approval
   migrations/0003_employee_access.sql   admin/employee roles, activity log, lead -> customer
   migrations/0004_time_tracker.sql      employee hours
   migrations/0005_website_inquiries.sql inquiry form -> new lead
+  migrations/0006_lead_research.sql     research fields, who added each lead, customer currency
+  migrations/0007_lead_duplicates.sql   refuses duplicate leads
+  migrations/0008_two_step.sql          optional two-step verification, enforced per account
 scripts/
   prospect-finder/   config.ts · places.ts (discover) · inspect.ts · score.ts · index.ts · score.check.ts
   seed.ts            optional: pushes the mock data into Supabase

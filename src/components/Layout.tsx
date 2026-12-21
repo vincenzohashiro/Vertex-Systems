@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { useCrmMode } from '../lib/crmMode'
@@ -37,7 +37,10 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar title={title} onMenu={() => setMenuOpen(true)} />
         <main className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:pb-6">
-          <Outlet />
+          {/* Each page loads on first visit; the sidebar and top bar stay put meanwhile. */}
+          <Suspense fallback={<p className="py-10 text-center text-sm text-slate-400">Loading...</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       <MobileTabBar onMore={() => setMenuOpen(true)} />

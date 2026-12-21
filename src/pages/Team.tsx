@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Card, EmptyNote, ErrorNote } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
+import { TwoStepSettings } from '../components/TwoStepGate'
 import { errorMessage } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -86,6 +87,8 @@ export default function Team() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  // Who has two-step verification on (0008_two_step.sql). Admins only; empty until it loads.
+  const [mfaOn, setMfaOn] = useState<Record<string, boolean>>({})
 
   const load = useCallback(async () => {
     if (!supabase) return
@@ -99,7 +102,14 @@ export default function Team() {
       setLoadError(null)
     }
     setLoading(false)
-  }, [])
+    if (isAdmin) {
+      const status = await supabase.rpc('team_mfa_status')
+      // Before 0008 is run the function doesn't exist; the page works without it.
+      if (!status.error) {
+        setMfaOn(Object.fromEntries((status.data as { member_id: string; enrolled: boolean }[]).map((r) => [r.member_id, r.enrolled])))
+      }
+    }
+  }, [isAdmin])
 
   useEffect(() => {
     if (!supabase) return
@@ -148,6 +158,17 @@ export default function Team() {
   const remove = (m: TeamMemberRow) => {
     if (!window.confirm(`Remove ${m.full_name || m.email} from the CRM?`)) return
     void run(m.id, () => client.from('team_members').delete().eq('id', m.id).select('id'))
+  }
+
+  const resetMfa = async (m: TeamMemberRow) => {
+    const who = m.full_name || m.email
+    if (!window.confirm(`Reset two-step verification for ${who}? They'll be signed out everywhere, can sign in with just their password, and can turn it on again with a new phone.`)) return
+    setBusyId(m.id)
+    setActionError('')
+    const { error } = await client.rpc('reset_member_mfa', { member: m.id })
+    if (error) setActionError(errorMessage(error))
+    await load()
+    setBusyId(null)
   }
 
   const pending = members.filter((m) => m.status === 'pending')
@@ -209,8 +230,14 @@ export default function Team() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{m.role === 'admin' ? 'Admin' : 'Employee'}</Badge>
+                {m.id in mfaOn && <Badge>{mfaOn[m.id] ? 'Two-step on' : 'Two-step off'}</Badge>}
                 {isAdmin && m.id !== user?.id && (
                   <>
+                    {mfaOn[m.id] && (
+                      <button onClick={() => void resetMfa(m)} disabled={busyId === m.id} className={quietButton}>
+                        Reset two-step
+                      </button>
+                    )}
                     <button
                       onClick={() => void patch(m.id, { role: m.role === 'admin' ? 'employee' : 'admin' })}
                       disabled={busyId === m.id}
@@ -239,6 +266,7 @@ export default function Team() {
       </Card>
 
       <MyAccount onSaved={load} />
+      <TwoStepSettings onChanged={load} />
     </div>
   )
 }
