@@ -105,74 +105,389 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- System trace (Home hero): the one orchestrated load moment ---------- */
-@keyframes trace-draw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+/* ---- Home "reel": before/after hero, ASCII backdrop, venom button,
+   exploded system view and the work accordion (components/marketing/reel). */
+.site {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-@keyframes trace-draw-y {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
+/* Hero backdrop: strongest at the top right, gone before the comparison. */
+.hero-ascii {
+  opacity: 0.75;
+  mask-image: radial-gradient(ellipse 70% 80% at 78% 18%, #000 15%, transparent 72%);
 }
 
-@keyframes trace-pulse {
-  0% {
-    left: 0%;
+/* Before/after: the "after" scene is clipped from the left at --pos. */
+.ba-stage {
+  touch-action: pan-y;
+}
+
+.ba-after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+
+.ba-handle {
+  left: var(--pos);
+}
+
+.ba-stage.is-gliding .ba-after {
+  transition: clip-path 1.4s var(--ease-in-out-strong);
+}
+
+.ba-stage.is-gliding .ba-handle {
+  transition: left 1.4s var(--ease-in-out-strong);
+}
+
+.ba-knob {
+  transition: scale 0.15s ease;
+}
+
+.ba-handle:focus-visible .ba-knob {
+  outline: 2px solid var(--color-vblue);
+  outline-offset: 3px;
+}
+
+.ba-stage:active .ba-knob {
+  scale: 0.94;
+}
+
+/* Venom button: the goo layer follows the button's own colour. */
+.venom-fill {
+  background-color: var(--color-action);
+  transition: background-color 0.15s ease;
+}
+
+.venom:hover .venom-fill {
+  background-color: var(--color-sky);
+}
+
+.venom-blob {
+  transform: scale(0.4);
+  transition: transform 0.32s var(--ease-out-strong);
+}
+
+/* Exploded view. The stack is tilted into an isometric view; --apart (0 to 1,
+   set from the scroll position) spreads the plates along their own Z axis. */
+.ex-scene {
+  --plate: min(17rem, 56vw);
+  @media (min-width: 1024px) {
+    --plate: min(20rem, 26vw);
+  }
+  --gap: clamp(1.9rem, 6vh, 3.6rem);
+  display: grid;
+  place-items: center;
+  height: calc(var(--plate) * 0.78 + var(--gap) * 4.3 + 1.5rem);
+  perspective: 2200px;
+}
+
+.ex-stack {
+  position: relative;
+  width: var(--plate);
+  height: var(--plate);
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(-45deg);
+}
+
+.ex-plate {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  box-shadow: 0 24px 40px -24px rgb(22 30 45 / 0.35);
+  transform: translateZ(calc((var(--z) - (var(--count) - 1) / 2) * (0.55rem + var(--apart) * var(--gap))));
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.ex-plate.is-lit {
+  border-color: var(--color-vblue);
+  box-shadow:
+    0 0 0 1px var(--color-vblue),
+    0 0 48px -6px color-mix(in srgb, var(--color-vblue) 55%, transparent);
+}
+
+.ex-face {
+  position: absolute;
+  inset: 16% 14% 22%;
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  opacity: 0.55;
+  transition: opacity 0.3s ease;
+}
+
+.ex-plate.is-lit .ex-face {
+  opacity: 1;
+}
+
+.ex-label {
+  position: absolute;
+  left: 12%;
+  bottom: 7%;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--color-muted);
+  transition: color 0.3s ease;
+}
+
+.ex-plate.is-lit .ex-label {
+  color: var(--color-vblue);
+}
+
+.ex-bar {
+  display: block;
+  height: 0.5rem;
+  border-radius: 999px;
+  background-color: var(--color-line);
+}
+
+.ex-field {
+  display: block;
+  height: 1.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+
+.ex-btn {
+  display: block;
+  width: 42%;
+  height: 1.1rem;
+  border-radius: 4px;
+  background-color: var(--color-action);
+}
+
+.ex-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8%;
+}
+
+.ex-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 999px;
+  background-color: var(--color-vblue);
+  opacity: 0.7;
+}
+
+.ex-flow {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+}
+
+.ex-node {
+  width: 22%;
+  aspect-ratio: 1;
+  flex: none;
+  border: 2px solid var(--color-vblue);
+  border-radius: 6px;
+}
+
+.ex-node.is-signal {
+  border-color: var(--color-signal);
+  background-color: color-mix(in srgb, var(--color-signal) 35%, transparent);
+}
+
+.ex-link {
+  height: 2px;
+  flex: 1;
+  background-color: var(--color-line);
+}
+
+.ex-board {
+  flex-direction: row;
+  gap: 7%;
+}
+
+.ex-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ex-card {
+  display: block;
+  height: 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+  background-color: var(--color-paper-deep);
+}
+
+.ex-pay {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ex-cc {
+  width: 62%;
+  aspect-ratio: 1.6;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--color-action), var(--color-sky));
+}
+
+.ex-tick {
+  display: grid;
+  width: 24%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 999px;
+  background-color: #10b981;
+  color: #fff;
+  font-weight: 700;
+}
+
+.ex-chart {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 6%;
+}
+
+.ex-col-bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background-color: var(--color-vblue);
+  opacity: 0.75;
+}
+
+.ex-row {
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+
+.ex-row.is-lit {
+  opacity: 1;
+}
+
+.ex-row.is-lit > span:first-child {
+  color: var(--color-vblue);
+}
+
+/* Work accordion, laptop width and up. Below that every project is an open card. */
+@media (min-width: 1024px) {
+  .acc-panel {
+    flex: 1 1 0;
+    min-width: 4.5rem;
+    transition: flex-grow 0.55s var(--ease-in-out-strong);
+  }
+
+  .acc-panel.is-open {
+    flex-grow: 9;
+  }
+
+  .acc-media img {
+    filter: grayscale(0.7) brightness(0.8);
+    transition: filter 0.4s ease;
+  }
+
+  .acc-panel.is-open .acc-media img {
+    filter: none;
+  }
+
+  .acc-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(10 15 24 / 0.97) 0%, rgb(10 15 24 / 0.9) 50%, rgb(10 15 24 / 0.2) 82%, transparent);
+  }
+
+  .acc-shade::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgb(10 15 24 / 0.55);
+    transition: opacity 0.4s ease;
+  }
+
+  .acc-panel.is-open .acc-shade::after {
     opacity: 0;
   }
-  4% {
-    opacity: 1;
+
+  .acc-spine {
+    position: absolute;
+    left: 50%;
+    bottom: 1.75rem;
+    translate: -50% 0;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    white-space: nowrap;
+    font-size: 1.125rem;
+    font-weight: 720;
+    color: #fff;
+    transition: opacity 0.25s ease;
   }
-  96% {
-    opacity: 1;
+
+  .acc-panel.is-open .acc-trigger {
+    z-index: 0;
+    pointer-events: none;
   }
-  100% {
-    left: 100%;
+
+  .acc-panel.is-open .acc-spine {
     opacity: 0;
   }
-}
 
-@keyframes trace-node-on {
-  to {
-    background-color: var(--color-vblue);
-    border-color: var(--color-vblue);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-signal) 45%, transparent);
+  .acc-body {
+    z-index: 20;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s var(--ease-out-strong),
+      visibility 0s linear 0.25s;
+  }
+
+  .acc-panel.is-open .acc-body {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.35s ease 0.25s,
+      transform 0.35s var(--ease-out-strong) 0.25s,
+      visibility 0s;
+  }
+
+  .acc-inner {
+    width: min(36rem, calc(min(1120px, 100vw - 5rem) - 24rem));
+  }
+
+  .acc-body a {
+    color: #fff;
+    text-decoration-color: var(--color-sky);
+  }
+
+  .acc-body a:hover {
+    color: var(--color-sky);
+  }
+
+  .acc-tags li {
+    color: #94a3b8;
+  }
+
+  .acc-trigger:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--color-signal);
   }
 }
 
-@keyframes trace-node-settle {
-  to {
-    box-shadow: 0 0 0 0 transparent;
+@media (prefers-reduced-motion: reduce) {
+  .ba-stage.is-gliding .ba-after,
+  .ba-stage.is-gliding .ba-handle,
+  .venom-blob,
+  .acc-panel,
+  .acc-body,
+  .acc-panel.is-open .acc-body {
+    transition: none;
   }
-}
 
-.trace-line {
-  transform-origin: left;
-  animation: trace-draw 2.4s linear 0.4s both;
-}
-
-.trace-line-y {
-  transform-origin: top;
-  animation: trace-draw-y 2.4s linear 0.4s both;
-}
-
-.trace-pulse {
-  animation: trace-pulse 2.4s linear 0.4s both;
-}
-
-.trace-node {
-  animation:
-    trace-node-on 0.25s ease-out calc(0.4s + var(--i) * 0.48s) forwards,
-    trace-node-settle 0.8s ease-out calc(0.9s + var(--i) * 0.48s) forwards;
+  .acc-body {
+    transform: none;
+  }
 }
 
 /* ---- Motion on the public site --------------------------------------------
@@ -447,120 +762,11 @@ select {
   .font-display {
     font-family: var(--font-display);
   }
-
-  .reveal {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-  }
-
-  .reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* A quieter entrance for a single hero-level element (the dashboard mockup
-     card) — fades/scales in rather than rising, reserved for one spot so it
-     reads as a considered flourish, not a site-wide effect. */
-  .reveal-pop {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-  }
-
-  .reveal-pop.is-visible {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  /* A connecting line that draws itself in left-to-right once its section
-     scrolls into view, reusing Reveal's IntersectionObserver mechanism. */
-  .line-draw {
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: transform;
-  }
-
-  .line-draw.is-visible {
-    transform: scaleX(1);
-  }
-
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--color-brand-500) 8%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-brand-500) 8%, transparent) 1px, transparent 1px);
-    background-size: 44px 44px;
-  }
-
-  /* Very slow, very small drift — used sparingly (the Hero background blob
-     only) so it reads as ambient, not a pulsing animated graphic. */
-  @keyframes aurora-drift {
-    0%,
-    100% {
-      transform: translate(-50%, 0) scale(1);
-    }
-    50% {
-      transform: translate(-48%, 1.5%) scale(1.04);
-    }
-  }
-
-  .animate-aurora {
-    animation: aurora-drift 26s ease-in-out infinite;
-  }
-
-  /* Continuous scrolling strip (TechStack). The track renders its content
-     twice back-to-back and scrolls exactly half its width, so the loop is
-     seamless. Pausing on hover (see TechStack.tsx) signals it's not just
-     decorative chrome. */
-  @keyframes marquee {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  .animate-marquee {
-    animation: marquee 32s linear infinite;
-  }
-
-  /* TiltCard: a pointer-driven rotation read off two custom properties the
-     component updates directly (no React re-renders per pointer move). */
-  .tilt-card {
-    transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform 0.15s ease-out;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .reveal,
-  .reveal-pop {
-    transition: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .line-draw {
-    transition: none;
-    transform: scaleX(1);
-  }
-
-  .animate-aurora {
-    animation: none;
-  }
-
-  .animate-marquee {
-    animation: none;
-  }
-
-  .tilt-card {
-    transition: none;
-    transform: none !important;
   }
 
   /* Public site: short fades stay, movement goes. */
@@ -592,19 +798,7 @@ select {
     transform: none;
   }
 
-  .trace-line,
-  .trace-line-y,
-  .trace-node,
   .led-blink {
     animation: none;
-  }
-
-  .trace-pulse {
-    display: none;
-  }
-
-  .trace-node {
-    background-color: var(--color-vblue);
-    border-color: var(--color-vblue);
   }
 }

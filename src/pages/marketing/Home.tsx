@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import AboutTeam from '../../components/marketing/AboutTeam'
-import ClientWork from '../../components/marketing/ClientWork'
+import ExplodedSystem from '../../components/marketing/reel/ExplodedSystem'
+import WorkAccordion from '../../components/marketing/reel/WorkAccordion'
 import ContactForm from '../../components/marketing/ContactForm'
 import CoreMessage from '../../components/marketing/CoreMessage'
 import FeaturedDevice from '../../components/marketing/FeaturedDevice'
@@ -24,11 +25,12 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <ExplodedSystem />
       <CoreMessage />
       <WhatWeBuild />
       <FeaturedDevice />
       <SystemDemonstrations />
-      <ClientWork />
+      <WorkAccordion />
       <Industries />
       <HowWeWork />
       <AboutTeam />

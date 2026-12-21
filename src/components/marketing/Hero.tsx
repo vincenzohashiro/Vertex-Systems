@@ -1,15 +1,22 @@
 import { inquiryPath, powerBank } from '../../data/marketing'
 import CtaButton from './CtaButton'
 import { useGoToSection } from './navigation'
+import AsciiField from './reel/AsciiField'
+import BeforeAfter from './reel/BeforeAfter'
+import VenomButton from './reel/VenomButton'
 import { Container, StatusLight, TextLink } from './site'
-import SystemTrace from './SystemTrace'
 
 export default function Hero() {
   const goToSection = useGoToSection()
 
   return (
-    <section aria-labelledby="hero-title" className="border-b border-line">
-      <Container className="pb-14 pt-12 sm:pb-20 sm:pt-24">
+    <section aria-labelledby="hero-title" className="relative overflow-hidden border-b border-line">
+      {/* Faint moving characters behind the headline, fading out towards the text. */}
+      <div aria-hidden className="hero-ascii absolute inset-x-0 top-0 h-[34rem] text-line sm:h-[38rem]">
+        <AsciiField />
+      </div>
+
+      <Container className="relative pb-14 pt-12 sm:pb-20 sm:pt-24">
         <h1
           id="hero-title"
           className="type-wide max-w-[15ch] text-[clamp(2.5rem,7.4vw,6rem)] font-[780] leading-[0.94] text-ink"
@@ -23,8 +30,8 @@ export default function Hero() {
             technology that simplifies operations, connects business processes, and drives sustainable growth.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap lg:col-span-5 lg:justify-end">
-            <CtaButton to={inquiryPath()}>Discuss your project</CtaButton>
-            <CtaButton onClick={() => goToSection('build')} variant="outline">
+            <VenomButton to={inquiryPath()}>Discuss your project</VenomButton>
+            <CtaButton onClick={() => goToSection('build')} variant="outline" className="bg-paper/70 backdrop-blur-sm">
               Explore our solutions
             </CtaButton>
           </div>
@@ -35,8 +42,8 @@ export default function Hero() {
           <TextLink to={powerBank.path}>{powerBank.title}</TextLink>
         </div>
 
-        <div className="mt-16">
-          <SystemTrace />
+        <div className="mt-14 sm:mt-16">
+          <BeforeAfter />
         </div>
       </Container>
     </section>
