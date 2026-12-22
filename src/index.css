@@ -33,8 +33,8 @@
   --color-action: #085af2; /* button fill: same in both themes */
   --color-sky: #0088fb;
   --color-signal: #ffb020;
-  --color-band: #161e2d; /* dark feature bands and footer: dark in both themes */
-  --color-band-soft: #222c3e;
+  --color-band: #081226; /* dark navy bands, hero and footer: dark in both themes */
+  --color-band-soft: #13213d;
 }
 
 /* dark: follows the OS in the CRM. On the public site it follows the site's
@@ -56,6 +56,9 @@
 }
 
 .site {
+  /* Never scroll sideways: anything wider than the window is cut off at its edge.
+     clip, not hidden, so the sticky sections keep working. */
+  overflow-x: clip;
   color-scheme: light;
   font-family: var(--font-site);
   font-stretch: 100%;
@@ -66,15 +69,16 @@
 
 .site[data-theme='dark'] {
   color-scheme: dark;
-  --color-paper: #0f1520;
-  --color-paper-deep: #141b28;
-  --color-surface: #19212f;
-  --color-ink: #e6ebf2;
-  --color-muted: #9ca7b8;
-  --color-line: #2a3446;
-  --color-vblue: #4a86ff;
-  --color-band: #0a0f18;
-  --color-band-soft: #161e2c;
+  /* Dark navy, with electric blue accents. */
+  --color-paper: #0b1426;
+  --color-paper-deep: #0e1a31;
+  --color-surface: #13203a;
+  --color-ink: #e6ecf5;
+  --color-muted: #9eabc2;
+  --color-line: #233452;
+  --color-vblue: #4d8dff;
+  --color-band: #060d1c;
+  --color-band-soft: #101b33;
 }
 
 .site ::selection {
@@ -116,6 +120,93 @@
 .hero-ascii {
   opacity: 0.75;
   mask-image: radial-gradient(ellipse 70% 80% at 78% 18%, #000 15%, transparent 72%);
+}
+
+/* Soft electric-blue light in the dark bands. */
+.hero-glow {
+  background:
+    radial-gradient(ellipse 55% 60% at 82% 30%, rgb(0 136 251 / 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 10% 100%, rgb(8 90 242 / 0.14), transparent 70%);
+}
+
+/* Hero graphic: three divisions around one hub. */
+.dgraph-spoke {
+  stroke: rgb(0 136 251 / 0.55);
+  stroke-width: 1.5;
+}
+
+.dgraph-edge {
+  stroke: rgb(148 163 184 / 0.22);
+  stroke-width: 1;
+  stroke-dasharray: 3 6;
+}
+
+.dgraph-ring {
+  stroke: rgb(0 136 251 / 0.25);
+  stroke-width: 1;
+}
+
+.dgraph-node {
+  fill: #10203f;
+  stroke: #0088fb;
+  stroke-width: 1.5;
+}
+
+.dgraph-hub {
+  fill: #085af2;
+}
+
+.dgraph-v {
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dgraph-num {
+  fill: #7fb6ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.dgraph-label {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: 105%;
+}
+
+.dgraph-signal {
+  fill: #5fb0ff;
+  offset-rotate: 0deg;
+  animation: dgraph-travel 3.4s linear infinite;
+}
+
+.dgraph-signal.is-amber {
+  fill: var(--color-signal);
+}
+
+@keyframes dgraph-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* FAQ: the plus turns into a cross when open. */
+.faq-icon {
+  transition: rotate 0.2s var(--ease-out-strong);
+}
+
+.faq[open] .faq-icon {
+  rotate: 45deg;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
 }
 
 /* Before/after: the "after" scene is clipped from the left at --pos. */
@@ -259,6 +350,31 @@
   background-color: var(--color-action);
 }
 
+.ex-img {
+  display: block;
+  height: 38%;
+  border-radius: 6px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-vblue) 55%, transparent), color-mix(in srgb, var(--color-sky) 25%, transparent));
+}
+
+.ex-chat {
+  gap: 10%;
+}
+
+.ex-bubble {
+  display: block;
+  width: 62%;
+  height: 1.25rem;
+  border-radius: 8px;
+  background-color: var(--color-line);
+}
+
+.ex-bubble.is-reply {
+  align-self: flex-end;
+  background-color: var(--color-vblue);
+  opacity: 0.8;
+}
+
 .ex-row-line {
   display: flex;
   align-items: center;
@@ -372,6 +488,8 @@
 /* Work accordion, laptop width and up. Below that every project is an open card. */
 @media (min-width: 1024px) {
   .acc-panel {
+    overflow: hidden;
+    border-radius: 6px;
     flex: 1 1 0;
     min-width: 4.5rem;
     transition: flex-grow 0.55s var(--ease-in-out-strong);
@@ -800,5 +918,9 @@ select {
 
   .led-blink {
     animation: none;
+  }
+
+  .dgraph-signal {
+    display: none;
   }
 }

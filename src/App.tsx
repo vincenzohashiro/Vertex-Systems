@@ -10,7 +10,9 @@ import Register from './pages/Register'
 import Login from './pages/Login'
 import { CrmModeContext, DEMO_CRM, REAL_CRM } from './lib/crmMode'
 import Home from './pages/marketing/Home'
-import Inquiries from './pages/marketing/Inquiries'
+import About from './pages/marketing/About'
+import Contact from './pages/marketing/Contact'
+import DivisionPage from './pages/marketing/DivisionPage'
 import ZelvariaCaseStudy from './pages/marketing/ZelvariaCaseStudy'
 import SmartPowerBankCaseStudy from './pages/marketing/SmartPowerBankCaseStudy'
 import BookingStub from './pages/systems/BookingStub'
@@ -74,7 +76,13 @@ export default function App() {
         <Routes>
           <Route element={<MarketingLayout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/inquiries" element={<Inquiries />} />
+            <Route path="/technologies" element={<DivisionPage key="technologies" division="technologies" />} />
+            <Route path="/operations" element={<DivisionPage key="operations" division="operations" />} />
+            <Route path="/marketing" element={<DivisionPage key="marketing" division="marketing" />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            {/* The old inquiry page address, still in shared links and emails. */}
+            <Route path="/inquiries" element={<Navigate to="/contact" replace />} />
             <Route path="/work/zelvaria" element={<ZelvariaCaseStudy />} />
             <Route path="/work/smart-power-bank" element={<SmartPowerBankCaseStudy />} />
             <Route path="/systems/booking" element={<BookingStub />} />

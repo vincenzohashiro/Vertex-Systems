@@ -5,7 +5,7 @@ This repo holds two products. The redesign covers only the first.
 | | Website (front end) | CRM (back office) |
 |---|---|---|
 | Who uses it | Prospects and clients | The Vertex team |
-| Routes | `/`, `/inquiries`, `/work/*`, `/systems/booking`, `/systems/operations`, `/systems/automation`, `/systems/pos`, `/team`, `/team/*` | `/systems/crm/*` (real) and `/demo/crm/*` (public demo) |
+| Routes | `/`, `/technologies`, `/operations`, `/marketing`, `/about`, `/contact` (`/inquiries` redirects there), `/work/*`, `/systems/booking`, `/systems/operations`, `/systems/automation`, `/systems/pos`, `/team`, `/team/*` | `/systems/crm/*` (real) and `/demo/crm/*` (public demo) |
 | Code | `src/components/marketing/`, `src/pages/marketing/`, `src/pages/team/`, `src/pages/systems/`, `src/data/marketing.ts`, the `.site` block in `src/index.css` | Everything else under `src/components/`, `src/pages/`, `src/lib/`, plus `supabase/` |
 | Styling | `.site` design tokens (`--color-paper`, `--color-ink`, `--color-vblue`…), Archivo font | Tailwind slate/blue, Inter and Manrope fonts |
 
@@ -22,9 +22,14 @@ The CRM already loads separately (`lazy()` in `src/App.tsx`), so the website can
 
 ## What exists today
 
-**Home page sections, in order** (`src/pages/marketing/Home.tsx`): Hero (before/after comparison, ASCII backdrop, venom button) → ExplodedSystem (the six-layer system, taken apart on scroll) → CoreMessage → WhatWeBuild (Solutions) → FeaturedDevice (AI Smart Power Bank) → SystemDemonstrations (Systems) → WorkAccordion (Work) → Industries → HowWeWork (Process) → AboutTeam → ContactForm. The interactive pieces live in `src/components/marketing/reel/`; each has a still version for reduced motion and a touch version for phones. The top navigation scrolls to Solutions, Systems, Work, Industries and Process.
+**Structure (Dec 2026): Build. Operate. Grow.** Six main pages: Home, Technologies, Operations, Marketing, About Us and Contact, with "Inquire Now" as the main button. Their wording lives in `src/data/divisions.ts`.
 
-**Other pages:** inquiry page, two case studies (Zelvaria, AI Smart Power Bank), four system demo previews (booking, operations, automation, POS), team index and three profiles.
+- **Home** (`src/pages/marketing/Home.tsx`): Hero (dark navy, division graph, ASCII backdrop, venom button) → Introduction → Three Divisions → Everything Your Business Needs. Connected. (needs table, then the customer journey as an exploded view) → Why Choose Vertex Systems? → Your Next Step Starts Here.
+- **Division pages** (`DivisionPage.tsx`, one component for all three): hero, introduction, service categories, problems we solve, how it works, engagement options, FAQ, inquiry form. Technologies also shows the before/after comparison, client work, system demos and the power bank project.
+- **About** adds mission, vision, philosophy, the team and the industries we work with. **Contact** holds the full inquiry form and contact details.
+- The site starts in dark mode; the toggle still offers light. `.site` clips sideways overflow, so no page can scroll horizontally.
+
+**Other pages:** two case studies (Zelvaria, AI Smart Power Bank), four system demo previews (booking, operations, automation, POS), team index and three profiles.
 
 **Content** lives in `src/data/marketing.ts` (services, client work, system demos, process steps, industries, team, brand), separate from the components. A redesign can reuse it, or rewrite it alongside.
 

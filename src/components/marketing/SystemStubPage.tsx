@@ -17,7 +17,7 @@ interface SystemStubPageProps {
   children?: ReactNode
 }
 
-export default function SystemStubPage({ title, tagline, features, children, topic = 'CRM or business system' }: SystemStubPageProps) {
+export default function SystemStubPage({ title, tagline, features, children, topic = 'Vertex Technologies' }: SystemStubPageProps) {
   return (
     <Container className="pb-16 sm:pb-24 pt-12">
       <BackLink to="/">Vertex Systems</BackLink>

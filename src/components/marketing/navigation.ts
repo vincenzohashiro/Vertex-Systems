@@ -1,12 +1,13 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 
-// Home page sections reachable from the nav and footer.
-export const sectionNav = [
-  { id: 'build', label: 'Solutions' },
-  { id: 'systems', label: 'Systems' },
-  { id: 'work', label: 'Work' },
-  { id: 'industries', label: 'Industries' },
-  { id: 'process', label: 'Process' },
+// The main pages, in navigation order.
+export const pageNav = [
+  { to: '/', label: 'Home' },
+  { to: '/technologies', label: 'Technologies' },
+  { to: '/operations', label: 'Operations' },
+  { to: '/marketing', label: 'Marketing' },
+  { to: '/about', label: 'About Us' },
+  { to: '/contact', label: 'Contact' },
 ]
 
 /** Scrolls to a Home section, navigating to Home first when on another page. */

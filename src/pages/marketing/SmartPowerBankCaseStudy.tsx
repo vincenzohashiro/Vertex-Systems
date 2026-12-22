@@ -158,7 +158,7 @@ export default function SmartPowerBankCaseStudy() {
               We take hardware ideas from a parts list to a working device with its own app.
             </p>
           </div>
-          <CtaButton to={inquiryPath('Connected device')}>
+          <CtaButton to={inquiryPath('Vertex Technologies')}>
             Discuss your project
           </CtaButton>
         </Container>

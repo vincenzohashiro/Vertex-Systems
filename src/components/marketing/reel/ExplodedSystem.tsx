@@ -1,15 +1,31 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { systemTrace } from '../../../data/marketing'
 import { Container } from '../site'
 import { useReducedMotion } from './useMedia'
 
-// The six systems behind one customer inquiry, drawn as a stack of plates.
+export interface Layer {
+  layer: string
+  detail: string
+  /** Which division handles it, shown under the detail. */
+  by?: string
+}
+
+// The six layers of one customer journey, drawn as a stack of plates.
 // Scrolling through the section pulls the stack apart (an exploded view), then
 // lights each layer in turn, top to bottom, while the list beside it follows.
 // With reduced motion the stack is shown already apart, with every layer lit.
 const EXPLODE_UNTIL = 0.3 // share of the scroll spent pulling the stack apart
 
-export default function ExplodedSystem() {
+export default function ExplodedSystem({
+  id,
+  title,
+  lede,
+  layers: systemTrace,
+}: {
+  id?: string
+  title: string
+  lede: string
+  layers: Layer[]
+}) {
   const reduce = useReducedMotion()
   const section = useRef<HTMLElement>(null)
   const stack = useRef<HTMLDivElement>(null)
@@ -51,18 +67,17 @@ export default function ExplodedSystem() {
   return (
     <section
       ref={section}
+      id={id}
       aria-labelledby="flow-title"
-      className={`border-b border-line bg-paper-deep ${reduce ? '' : 'h-[300vh] sm:h-[340vh]'}`}
+      className={`scroll-mt-16 border-b border-line bg-paper-deep ${reduce ? '' : 'h-[300vh] sm:h-[340vh]'}`}
     >
       <div className={reduce ? '' : 'sticky top-16 flex h-[calc(100dvh-4rem)] items-center overflow-hidden'}>
         <Container className="grid w-full grid-cols-1 items-center gap-6 py-10 sm:py-14 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
             <h2 id="flow-title" className="type-wide text-[1.9rem] font-[760] leading-[1.02] text-ink sm:text-[2.6rem]">
-              One inquiry, six connected systems.
+              {title}
             </h2>
-            <p className="mt-3 max-w-[48ch] text-[1.0625rem] leading-relaxed text-muted">
-              How one customer inquiry moves through the systems we build, from the first click to your report.
-            </p>
+            <p className="mt-3 max-w-[48ch] text-[1.0625rem] leading-relaxed text-muted">{lede}</p>
 
             {/* The full list on larger screens; on phones only the lit layer, to fit the screen. */}
             <ol className={`mt-8 ${reduce ? '' : 'hidden lg:block'}`}>
@@ -75,6 +90,7 @@ export default function ExplodedSystem() {
                   <span>
                     <span className="block font-semibold leading-6 text-ink">{node.layer}</span>
                     <span className="ex-detail block text-[0.9375rem] leading-snug text-muted">{node.detail}</span>
+                    {node.by && <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.08em] text-vblue">{node.by}</span>}
                   </span>
                 </li>
               ))}
@@ -110,6 +126,9 @@ export default function ExplodedSystem() {
                       {active + 1}. {systemTrace[active].layer}
                     </p>
                     <p className="mt-0.5 text-[0.9375rem] text-muted">{systemTrace[active].detail}</p>
+                    {systemTrace[active].by && (
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.08em] text-vblue">{systemTrace[active].by}</p>
+                    )}
                   </>
                 ) : (
                   <p className="text-[0.9375rem] text-muted">Keep scrolling to take it apart.</p>
@@ -126,17 +145,32 @@ export default function ExplodedSystem() {
 /** A small drawing on each plate, so the layers read as different things. */
 function PlateFace({ index }: { index: number }) {
   switch (index) {
-    case 0: // Website: a page with a form
+    case 0: // Advertising: an ad with an image and a button
+      return (
+        <div className="ex-face">
+          <span className="ex-img" />
+          <span className="ex-bar w-3/4" />
+          <span className="ex-btn" />
+        </div>
+      )
+    case 1: // Lead acquisition: a form
       return (
         <div className="ex-face">
           <span className="ex-bar w-1/2" />
-          <span className="ex-bar w-3/4 opacity-60" />
           <span className="ex-field" />
           <span className="ex-field" />
           <span className="ex-btn" />
         </div>
       )
-    case 1: // CRM: rows of records
+    case 2: // Customer handling: a conversation
+      return (
+        <div className="ex-face ex-chat">
+          <span className="ex-bubble" />
+          <span className="ex-bubble is-reply" />
+          <span className="ex-bubble" />
+        </div>
+      )
+    case 3: // CRM: rows of records
       return (
         <div className="ex-face">
           {[0, 1, 2, 3].map((r) => (
@@ -147,7 +181,7 @@ function PlateFace({ index }: { index: number }) {
           ))}
         </div>
       )
-    case 2: // Automation: a small flow
+    case 4: // Automation: a small flow
       return (
         <div className="ex-face ex-flow">
           <span className="ex-node" />
@@ -155,25 +189,6 @@ function PlateFace({ index }: { index: number }) {
           <span className="ex-node" />
           <span className="ex-link" />
           <span className="ex-node is-signal" />
-        </div>
-      )
-    case 3: // Operations: a board of jobs
-      return (
-        <div className="ex-face ex-board">
-          {[3, 2, 1].map((n, c) => (
-            <span key={c} className="ex-col">
-              {Array.from({ length: n }, (_, k) => (
-                <span key={k} className="ex-card" />
-              ))}
-            </span>
-          ))}
-        </div>
-      )
-    case 4: // Payments: a card and a tick
-      return (
-        <div className="ex-face ex-pay">
-          <span className="ex-cc" />
-          <span className="ex-tick">✓</span>
         </div>
       )
     default: // Reporting: a bar chart

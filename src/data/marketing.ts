@@ -319,8 +319,8 @@ export const teamBlurb =
 
 /** Brand wording used in more than one place. */
 export const brand = {
-  tagline: 'We build the systems behind modern businesses.',
-  positioning: 'Software engineering and business automation',
+  tagline: 'Build. Operate. Grow.',
+  positioning: 'Technology, business operations outsourcing and digital marketing',
 }
 
 /** The Home hero's system trace: one customer inquiry moving through connected systems. */
@@ -462,7 +462,8 @@ export const inquiryTopics = [
   'Something else',
 ]
 
-export const inquiryPath = (topic?: string) => (topic ? `/inquiries?about=${encodeURIComponent(topic)}` : '/inquiries')
+/** The Contact page, optionally with one "Service Required" choice ticked (see serviceOptions in divisions.ts). */
+export const inquiryPath = (service?: string) => (service ? `/contact?service=${encodeURIComponent(service)}` : '/contact')
 
 export const inquiryFacts = [
   'You get one point of contact from the first message.',
