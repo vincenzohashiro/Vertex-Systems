@@ -31,9 +31,11 @@ export const duration = (entry: TimeEntry, now: number) =>
   Math.max(0, (entry.ended_at ? Date.parse(entry.ended_at) : now) - Date.parse(entry.started_at))
 
 /** 8100000 -> "2h 15m" */
-export function formatDuration(ms: number) {
+/** "8h 05m", or "8h 05m 09s" with seconds for a clock that is still running. */
+export function formatDuration(ms: number, seconds = false) {
   const minutes = Math.floor(ms / 60000)
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  const base = `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  return seconds ? `${base} ${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}s` : base
 }
 
 /**
