@@ -52,7 +52,7 @@ function Timer({ running, now, onChange }: { running: TimeEntry | null; now: num
             {running ? `Clocked in at ${clock(running.started_at)}` : 'Not clocked in'}
           </p>
           <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-            {formatDuration(elapsed)}
+            {formatDuration(elapsed, !!running)}
           </p>
         </div>
         <label className="flex-1 text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -98,10 +98,13 @@ export default function TimeTracker() {
   const { entries, running, people, loading, error, refresh } = useTimeEntries(user?.id, offset)
   const [now, setNow] = useState(() => Date.now())
 
+  // Tick every second while anyone is clocked in, so their hours count up live.
+  const anyoneWorking = entries.some((e) => !e.ended_at) || !!running
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 15_000)
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), anyoneWorking ? 1_000 : 30_000)
     return () => clearInterval(id)
-  }, [])
+  }, [anyoneWorking])
 
   if (!supabase) {
     return (
@@ -238,9 +241,19 @@ export default function TimeTracker() {
                 >
                   <span className="font-medium text-slate-800 dark:text-slate-200">
                     {row.name}
-                    {row.running && <span className="ml-2 text-xs font-normal text-emerald-600 dark:text-emerald-400">Working now</span>}
+                    {row.running && (
+                      <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-emerald-600 dark:text-emerald-400">
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                        </span>
+                        Working now
+                      </span>
+                    )}
                   </span>
-                  <span className="tabular-nums text-slate-600 dark:text-slate-300">{formatDuration(row.ms)}</span>
+                  <span className={`tabular-nums ${row.running ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}`}>
+                    {formatDuration(row.ms, row.running)}
+                  </span>
                 </button>
               </li>
             ))}
@@ -278,7 +291,7 @@ export default function TimeTracker() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="tabular-nums text-slate-700 dark:text-slate-300">{formatDuration(duration(e, now))}</span>
+                  <span className="tabular-nums text-slate-700 dark:text-slate-300">{formatDuration(duration(e, now), !e.ended_at)}</span>
                   {isAdmin && <EditButton label={`${nameOf(e)}, ${clock(e.started_at)}`} onClick={() => setEditing(e)} />}
                 </div>
               </li>

@@ -485,6 +485,29 @@
   color: var(--color-vblue);
 }
 
+/* A layer's detail opens only while it is lit (always open in the static view). */
+.ex-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s var(--ease-out-strong);
+}
+
+.ex-more > span {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.ex-row.is-lit .ex-more,
+.ex-more.is-static {
+  grid-template-rows: 1fr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-more {
+    transition: none;
+  }
+}
+
 /* Work accordion, laptop width and up. Below that every project is an open card. */
 @media (min-width: 1024px) {
   .acc-panel {
