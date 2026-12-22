@@ -26,10 +26,39 @@ export default function ExplodedSystem({
   lede: string
   layers: Layer[]
 }) {
-  const reduce = useReducedMotion()
+  const reduceMotion = useReducedMotion()
   const section = useRef<HTMLElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const stack = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(-1)
+  // On a screen too short to fit the pinned view (a small laptop window, a
+  // zoomed-in browser), show the section normally instead of clipping it.
+  // `need` remembers how tall the pinned view was, so it comes back once the
+  // window is tall enough again.
+  const [need, setNeed] = useState(0)
+  const tooShort = need > 0
+  const reduce = reduceMotion || tooShort
+
+  useEffect(() => {
+    if (reduceMotion) return
+    const check = () => {
+      const available = window.innerHeight - 64
+      if (tooShort) {
+        if (available >= need) setNeed(0)
+      } else if (pane.current && content.current && content.current.offsetHeight > pane.current.clientHeight + 1) {
+        setNeed(content.current.offsetHeight)
+      }
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    if (content.current) observer.observe(content.current)
+    window.addEventListener('resize', check)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', check)
+    }
+  }, [reduceMotion, tooShort, need])
 
   useEffect(() => {
     if (reduce) return
@@ -71,8 +100,9 @@ export default function ExplodedSystem({
       aria-labelledby="flow-title"
       className={`scroll-mt-16 border-b border-line bg-paper-deep ${reduce ? '' : 'h-[300vh] sm:h-[340vh]'}`}
     >
-      <div className={reduce ? '' : 'sticky top-16 flex h-[calc(100dvh-4rem)] items-center overflow-hidden'}>
-        <Container className="grid w-full grid-cols-1 items-center gap-6 py-10 sm:py-14 lg:grid-cols-12 lg:gap-10">
+      <div ref={pane} className={reduce ? '' : 'sticky top-16 flex h-[calc(100dvh-4rem)] items-center overflow-hidden'}>
+        <div ref={content} className="w-full">
+        <Container className={`grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10 ${reduce ? 'py-14 sm:py-20' : 'py-8 sm:py-10'}`}>
           <div className="lg:col-span-5">
             <h2 id="flow-title" className="type-wide text-[1.9rem] font-[760] leading-[1.02] text-ink sm:text-[2.6rem]">
               {title}
@@ -80,17 +110,22 @@ export default function ExplodedSystem({
             <p className="mt-3 max-w-[48ch] text-[1.0625rem] leading-relaxed text-muted">{lede}</p>
 
             {/* The full list on larger screens; on phones only the lit layer, to fit the screen. */}
-            <ol className={`mt-8 ${reduce ? '' : 'hidden lg:block'}`}>
+            <ol className={`mt-6 ${reduce ? '' : 'hidden lg:block'}`}>
               {systemTrace.map((node, i) => (
                 <li
                   key={node.layer}
-                  className={`ex-row grid grid-cols-[2rem_1fr] border-t border-line py-3 last:border-b ${lit(i) ? 'is-lit' : ''}`}
+                  className={`ex-row grid grid-cols-[2rem_1fr] border-t border-line py-2.5 last:border-b ${lit(i) ? 'is-lit' : ''}`}
                 >
                   <span className="type-narrow text-lg font-[620] leading-6 text-muted">{i + 1}</span>
                   <span>
                     <span className="block font-semibold leading-6 text-ink">{node.layer}</span>
-                    <span className="ex-detail block text-[0.9375rem] leading-snug text-muted">{node.detail}</span>
-                    {node.by && <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.08em] text-vblue">{node.by}</span>}
+                    {/* In the pinned view only the lit layer opens its detail, so the list fits the screen. */}
+                    <span className={`ex-more ${reduce ? 'is-static' : ''}`}>
+                      <span>
+                        <span className="ex-detail block pt-0.5 text-[0.9375rem] leading-snug text-muted">{node.detail}</span>
+                        {node.by && <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.08em] text-vblue">{node.by}</span>}
+                      </span>
+                    </span>
                   </span>
                 </li>
               ))}
@@ -137,6 +172,7 @@ export default function ExplodedSystem({
             )}
           </div>
         </Container>
+        </div>
       </div>
     </section>
   )

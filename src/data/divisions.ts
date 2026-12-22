@@ -420,7 +420,7 @@ export const contact = {
   title: 'Let’s Build Something That Moves Your Business Forward.',
   lede: 'Whether you need a new digital platform, operational support, or a marketing strategy, our team is ready to understand your requirements.',
   website: 'vertex-systems.online',
-  email: 'andrewbondad124@gmail.com',
+  email: 'systems@vertex-systems.online',
   location: 'Dasmariñas, Cavite, Philippines',
 }
 
