@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Card, EmptyNote, ErrorNote } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
 import { TwoStepSettings } from '../components/TwoStepGate'
+import { VertexCloudCard } from '../components/VertexCloudCard'
 import { errorMessage } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -264,6 +265,8 @@ export default function Team() {
           </EmptyNote>
         )}
       </Card>
+
+      {isAdmin && <VertexCloudCard />}
 
       <MyAccount onSaved={load} />
       <TwoStepSettings onChanged={load} />

@@ -9,6 +9,13 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 // back to the local mock data in src/data/, so the demo works with zero setup.
 export const isSupabaseConfigured = Boolean(url && anonKey)
 
+/**
+ * What Garden needs to send Vertex Cloud's employee status here (0010_vertex_cloud.sql):
+ * this project's address and public key, which every visitor's browser already has, and Garden's own password.
+ */
+export const gardenConnection = (password: string) =>
+  `VCRM1.${btoa(JSON.stringify({ u: url, k: anonKey, p: password })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+
 /** Where the CRM keeps small auth notes between page loads (this browser only). */
 export const authNotes = {
   /** Set when a password reset link signed this tab in, so no current password is asked for. */
