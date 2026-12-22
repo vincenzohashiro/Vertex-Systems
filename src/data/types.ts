@@ -56,6 +56,12 @@ export interface Lead {
   // the website form or the prospect finder have nobody.
   addedBy?: string
   addedByName?: string
+  // Email outreach (0009_lead_outreach.sql), kept by the database: how many
+  // emails the team has marked as sent, the latest one, and whether they replied.
+  emailsSent?: number
+  lastEmailedAt?: string
+  lastEmailedByName?: string
+  repliedAt?: string
 }
 
 export interface Customer {

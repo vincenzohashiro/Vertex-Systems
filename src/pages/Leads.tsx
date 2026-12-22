@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, SlidersHorizontal, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, Mail, MessageSquareReply, SlidersHorizontal, Undo2, UserPlus } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type FocusEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { LeadDialog } from '../components/LeadForm'
@@ -8,6 +8,7 @@ import { errorMessage } from '../lib/errors'
 import { today, useMoney } from '../lib/format'
 import { shortName, useMe, useTeamNames } from '../lib/team'
 import { useMediaQuery } from '../lib/useMediaQuery'
+import { ago, FOLLOW_UP_STAGES, initials, outreachState, useLeadOutreach, type LeadEmail, type LeadView } from '../lib/outreach'
 import type { Lead, LeadPriority, LeadStatus } from '../data/types'
 import { Badge, Card, ErrorNote } from '../components/ui'
 
@@ -17,6 +18,7 @@ const priorities: (LeadPriority | 'All')[] = ['All', 'High', 'Medium', 'Low']
 const leadPriorities: LeadPriority[] = ['Low', 'Medium', 'High']
 
 type Sort = 'score' | 'newest'
+type View = 'all' | 'to-email' | 'follow-up'
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -60,16 +62,172 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+interface OutreachProps {
+  available: boolean
+  emails: LeadEmail[]
+  views: LeadView[]
+  /** The latest email can be taken back by whoever marked it, or an admin. */
+  canUndo: boolean
+  onEmailed: () => Promise<void>
+  onUndo: () => Promise<void>
+  onReplied: (replied: boolean) => Promise<void>
+}
+
 interface LeadDetailProps {
   lead: Lead
   team: string[]
   isCustomer: boolean
+  outreach: OutreachProps
   onPatch: (patch: Partial<Omit<Lead, 'id'>>) => void
   onEdit: () => void
   onConvert: () => Promise<void>
 }
 
-function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: LeadDetailProps) {
+/** "Seen by" as initials, full names on hover and for screen readers. */
+function SeenBy({ views, max = 4 }: { views: LeadView[]; max?: number }) {
+  if (views.length === 0) return null
+  const names = views.map((v) => shortName(v.memberName))
+  return (
+    <span className="inline-flex items-center gap-1" title={`Seen by ${names.join(', ')}`}>
+      <span className="sr-only">Seen by {names.join(', ')}</span>
+      <span aria-hidden className="flex -space-x-1.5">
+        {views.slice(0, max).map((v) => (
+          <span
+            key={v.memberId}
+            className="grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-slate-200 text-[9px] font-bold text-slate-700 dark:border-slate-900 dark:bg-slate-700 dark:text-slate-200"
+          >
+            {initials(v.memberName)}
+          </span>
+        ))}
+      </span>
+      {views.length > max && <span aria-hidden className="text-[10px] text-slate-400">+{views.length - max}</span>}
+    </span>
+  )
+}
+
+/** The outreach summary used in the table, the cards and the follow-up queue. */
+function OutreachLine({ lead }: { lead: Lead }) {
+  if (lead.repliedAt) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <MessageSquareReply size={12} aria-hidden />
+        Replied {ago(lead.repliedAt)}
+      </span>
+    )
+  }
+  if (!lead.emailsSent || !lead.lastEmailedAt) return <span className="text-xs text-slate-400">Not emailed</span>
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1 text-xs text-slate-600 dark:text-slate-300">
+      <Mail size={12} aria-hidden className="text-blue-500" />
+      <span className="font-medium">{lead.emailsSent === 1 ? 'Emailed' : `Emailed ${lead.emailsSent}×`}</span>
+      <span className="text-slate-400">
+        · {lead.lastEmailedByName ? `${shortName(lead.lastEmailedByName)}, ` : ''}
+        {ago(lead.lastEmailedAt)}
+      </span>
+    </span>
+  )
+}
+
+function OutreachPanel({ lead, outreach }: { lead: Lead; outreach: OutreachProps }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = (action: () => Promise<void>) => async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+    setBusy(false)
+  }
+  const state = outreachState(lead)
+  const sent = lead.emailsSent ?? 0
+  // Oldest first, numbered: First email, Follow-up 1, Follow-up 2...
+  const history = [...outreach.emails].reverse()
+
+  if (!outreach.available) {
+    return (
+      <p className="text-xs text-slate-400">
+        Email tracking switches on once migration 0009_lead_outreach.sql has been run in Supabase.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <OutreachLine lead={lead} />
+        {state.kind === 'follow-up' && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+            Follow-up due · {FOLLOW_UP_STAGES[state.stage].label}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy || state.kind === 'done'}
+          onClick={run(outreach.onEmailed)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+        >
+          <Mail size={13} aria-hidden />
+          {sent === 0 ? 'Mark as emailed' : 'Mark follow-up sent'}
+        </button>
+        {sent > 0 && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={run(() => outreach.onReplied(!lead.repliedAt))}
+            aria-pressed={Boolean(lead.repliedAt)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50 ${
+              lead.repliedAt
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+            }`}
+          >
+            <MessageSquareReply size={13} aria-hidden />
+            {lead.repliedAt ? 'Replied' : 'They replied'}
+          </button>
+        )}
+      </div>
+      {state.kind === 'done' && sent === 0 && (
+        <p className="text-xs text-slate-400">This lead is past the emailing stage ({lead.status}).</p>
+      )}
+      {history.length > 0 && (
+        <ol className="space-y-1 border-l border-slate-200 pl-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          {history.map((email, i) => (
+            <li key={email.id} className="flex flex-wrap items-center gap-x-1.5">
+              <span className="font-medium text-slate-700 dark:text-slate-200">{i === 0 ? 'First email' : `Follow-up ${i}`}</span>
+              <span>
+                · {shortName(email.sentByName)} · {new Date(email.sentAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+              </span>
+              {i === history.length - 1 && outreach.canUndo && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={run(outreach.onUndo)}
+                  className="inline-flex items-center gap-0.5 text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+                >
+                  <Undo2 size={11} aria-hidden />
+                  Undo
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {outreach.views.length > 0 && (
+        <p className="text-xs text-slate-400">
+          Seen by {outreach.views.map((v) => shortName(v.memberName)).join(', ')}
+        </p>
+      )}
+      {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+    </div>
+  )
+}
+
+function LeadDetail({ lead, team, isCustomer, outreach, onPatch, onEdit, onConvert }: LeadDetailProps) {
   const [converting, setConverting] = useState(false)
   const mailto = lead.email
     ? `mailto:${lead.email}${lead.outreachAngle ? `?body=${encodeURIComponent(lead.outreachAngle)}` : ''}`
@@ -170,6 +328,11 @@ function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: Lead
 
       <div className="space-y-4">
         <div>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Email outreach</h3>
+          <OutreachPanel lead={lead} outreach={outreach} />
+        </div>
+
+        <div>
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Contact</h3>
             <button type="button" onClick={onEdit} className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
@@ -225,30 +388,16 @@ function LeadDetail({ lead, team, isCustomer, onPatch, onEdit, onConvert }: Lead
         <div>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Tracking</h3>
           <div className="space-y-2">
-            <div className="flex gap-2">
-              <select
-                value={lead.status}
-                onChange={(e) => onPatch({ status: e.target.value as LeadStatus })}
-                className={inputClass}
-                aria-label="Status"
-              >
-                {leadStatuses.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() =>
-                  onPatch({
-                    status: lead.status === 'New' ? 'Contacted' : lead.status,
-                    contactedAt: new Date().toISOString(),
-                  })
-                }
-                className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500"
-              >
-                Mark contacted
-              </button>
-            </div>
+            <select
+              value={lead.status}
+              onChange={(e) => onPatch({ status: e.target.value as LeadStatus })}
+              className={inputClass}
+              aria-label="Status"
+            >
+              {leadStatuses.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
             <select
               value={lead.priority ?? ''}
               onChange={(e) => onPatch({ priority: (e.target.value || undefined) as LeadPriority | undefined })}
@@ -317,7 +466,8 @@ export default function Leads() {
   const { data, loading, error: loadError, refresh, update, remove } = useLeads()
   const customers = useCustomers()
   const team = useTeamNames()
-  const { isAdmin } = useMe()
+  const me = useMe()
+  const { isAdmin } = me
   const money = useMoney()
   const isBackendConfigured = useBackendConfigured()
   const crmPath = useCrmPath()
@@ -334,6 +484,8 @@ export default function Leads() {
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Lead | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // All leads, the ones nobody has emailed yet, or the follow-up queue.
+  const [view, setView] = useState<View>('all')
   // Cards on phones, a table from tablet width up (Tailwind's md).
   const wide = useMediaQuery('(min-width: 768px)')
 
@@ -347,7 +499,12 @@ export default function Leads() {
     const q = query.trim().toLowerCase()
     return leads
       .filter((l) => {
-        const matchesStatus = status === 'All' || l.status === status
+        const state = outreachState(l)
+        const matchesView =
+          view === 'all' ||
+          (view === 'to-email' && state.kind === 'to-email') ||
+          (view === 'follow-up' && (state.kind === 'follow-up' || state.kind === 'waiting'))
+        const matchesStatus = view !== 'all' || status === 'All' || l.status === status
         const matchesQuery =
           q === '' ||
           l.name.toLowerCase().includes(q) ||
@@ -355,6 +512,7 @@ export default function Leads() {
           (l.website ?? '').toLowerCase().includes(q)
         const matchesPriority = priority === 'All' || l.priority === priority
         return (
+          matchesView &&
           matchesStatus &&
           matchesQuery &&
           matchesPriority &&
@@ -367,7 +525,7 @@ export default function Leads() {
           ? (b.prospectScore ?? -1) - (a.prospectScore ?? -1)
           : b.createdAt.localeCompare(a.createdAt),
       )
-  }, [leads, status, query, niche, city, addedBy, priority, sort])
+  }, [leads, view, status, query, niche, city, addedBy, priority, sort])
 
   const patchLead = (id: string, patch: Partial<Omit<Lead, 'id'>>) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))
@@ -376,6 +534,14 @@ export default function Leads() {
       setError(errorMessage(e))
       setLeads(data) // put back what is actually saved
     })
+  }
+
+  const outreach = useLeadOutreach(me, refresh, patchLead)
+
+  const toggle = (lead: Lead) => {
+    const opening = expanded !== lead.id
+    setExpanded(opening ? lead.id : null)
+    if (opening) void outreach.markSeen(lead.id)
   }
 
   const convert = async (lead: Lead) => {
@@ -411,6 +577,15 @@ export default function Leads() {
       lead={lead}
       team={team}
       isCustomer={customers.data.some((c) => c.leadId === lead.id)}
+      outreach={{
+        available: outreach.available,
+        emails: outreach.emailsFor(lead.id),
+        views: outreach.viewsFor(lead.id),
+        canUndo: isAdmin || outreach.emailsFor(lead.id)[0]?.sentBy === me.id,
+        onEmailed: () => outreach.markEmailed(lead),
+        onUndo: () => outreach.undoEmail(lead),
+        onReplied: (replied) => outreach.markReplied(lead, replied),
+      }}
       onPatch={(patch) => patchLead(lead.id, patch)}
       onEdit={() => setEditing(lead)}
       onConvert={() => convert(lead)}
@@ -423,7 +598,174 @@ export default function Leads() {
       : leads.length === 0
         ? 'No leads yet. Add your first one.'
         : 'No leads match your filters.'
-  const dash = <span className="text-slate-300 dark:text-slate-600">-</span>
+
+  const toEmailCount = leads.filter((l) => outreachState(l).kind === 'to-email').length
+  const followUpCount = leads.filter((l) => outreachState(l).kind === 'follow-up').length
+  // Most overdue first; leads emailed in the last few days wait at the end.
+  const followUpGroups = [
+    ...FOLLOW_UP_STAGES.map((stage, i) => ({
+      key: `stage-${i}`,
+      title: i === FOLLOW_UP_STAGES.length - 1 ? `No reply for ${stage.label} or more` : `No reply for ${stage.label}`,
+      tone: i >= 2 ? 'bg-rose-500' : 'bg-amber-500',
+      empty: 'Nobody here.',
+      rows: filtered.filter((l) => {
+        const state = outreachState(l)
+        return state.kind === 'follow-up' && state.stage === i
+      }),
+    })).reverse(),
+    {
+      key: 'waiting',
+      title: `Waiting for a reply (emailed under ${FOLLOW_UP_STAGES[0].label} ago)`,
+      tone: 'bg-slate-300 dark:bg-slate-600',
+      empty: 'Nobody here.',
+      rows: filtered.filter((l) => outreachState(l).kind === 'waiting'),
+    },
+  ]
+
+  // One list of leads: cards on phones, a table from tablet width up.
+  const list = (rows: Lead[], empty: string) => (
+    <>
+      {/* Phones: one card per lead. Tap to open the details in place. */}
+      {!wide && (
+      <ul className="space-y-3">
+        {rows.map((lead) => {
+          const open = expanded === lead.id
+          return (
+            <li key={lead.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => toggle(lead)}
+                aria-expanded={open}
+                className="block w-full p-4 text-left active:bg-slate-50 dark:active:bg-slate-800/50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ') || lead.email}
+                    </p>
+                  </div>
+                  <ScorePill score={lead.prospectScore} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <Badge>{lead.status}</Badge>
+                  {lead.priority && <Badge>{lead.priority}</Badge>}
+                  <span className="text-xs text-slate-400">{lead.source}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <OutreachLine lead={lead} />
+                  <SeenBy views={outreach.viewsFor(lead.id)} />
+                  <span className="ml-auto flex items-center gap-1 text-sm font-medium tabular-nums text-slate-700 dark:text-slate-300">
+                    {lead.value > 0 && money(lead.value)}
+                    <ChevronDown size={16} className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                  </span>
+                </div>
+              </button>
+              {open && <div className="border-t border-slate-100 dark:border-slate-800">{detailFor(lead)}</div>}
+            </li>
+          )
+        })}
+        {rows.length === 0 && <li className="py-10 text-center text-sm text-slate-400">{empty}</li>}
+      </ul>
+      )}
+
+      {wide && (
+      <Card className="!p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400 dark:border-slate-800">
+                <th className="w-9 py-3 pl-4" />
+                <th className="px-3 py-3 font-medium">Business</th>
+                <th className="px-3 py-3 font-medium">Contact</th>
+                <th className="px-3 py-3 font-medium">Score</th>
+                <th className="px-3 py-3 font-medium">Status</th>
+                <th className="px-3 py-3 font-medium">Outreach</th>
+                <th className="py-3 pl-3 pr-4 font-medium">Owner</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rows.map((lead) => {
+                const open = expanded === lead.id
+                const addedByOther = lead.addedByName && lead.addedByName !== lead.owner
+                return (
+                  <Fragment key={lead.id}>
+                    <tr
+                      onClick={() => toggle(lead)}
+                      className={`cursor-pointer align-top transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${open ? 'bg-slate-50/80 dark:bg-slate-800/40' : ''}`}
+                    >
+                      <td className="py-4 pl-4 text-slate-400">
+                        <ChevronRight size={15} className={`mt-0.5 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
+                      </td>
+                      <td className="min-w-[11rem] px-3 py-4">
+                        <p className="font-medium text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ')}
+                        </p>
+                      </td>
+                      <td className="max-w-[13rem] px-3 py-4 text-slate-600 dark:text-slate-400">
+                        <p className="truncate" title={lead.email}>
+                          {lead.email || <span className="text-slate-300 dark:text-slate-600">No email</span>}
+                        </p>
+                        <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400">{lead.phone}</p>
+                      </td>
+                      <td className="px-3 py-4">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <ScorePill score={lead.prospectScore} />
+                          {lead.priority && <span className="text-xs text-slate-500 dark:text-slate-400">{lead.priority} priority</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-4">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <Badge>{lead.status}</Badge>
+                          <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">{lead.source}</span>
+                          {lead.value > 0 && (
+                            <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate-700 dark:text-slate-300">{money(lead.value)}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="min-w-[9rem] px-3 py-4">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <OutreachLine lead={lead} />
+                          <SeenBy views={outreach.viewsFor(lead.id)} />
+                        </div>
+                      </td>
+                      <td className="py-4 pl-3 pr-4">
+                        <p className="whitespace-nowrap text-slate-700 dark:text-slate-300" title={lead.owner}>
+                          {lead.owner ? shortName(lead.owner) : <span className="text-slate-400">Unassigned</span>}
+                        </p>
+                        {addedByOther && (
+                          <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400" title={lead.addedByName}>
+                            Added by {shortName(lead.addedByName!)}
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr>
+                        <td colSpan={7} className="p-0">
+                          {detailFor(lead)}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                    {empty}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      )}
+
+    </>
+  )
 
   return (
     <div className="space-y-4">
@@ -505,7 +847,38 @@ export default function Leads() {
         </div>
       </div>
 
-      <div className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div role="tablist" aria-label="Leads view" className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70 sm:w-fit">
+        {(
+          [
+            ['all', 'All leads', leads.length],
+            ['to-email', 'To email', toEmailCount],
+            ['follow-up', 'Follow-ups due', followUpCount],
+          ] as const
+        ).map(([key, label, count]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={view === key}
+            onClick={() => setView(key)}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:flex-none sm:text-sm ${
+              view === key
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            {label}
+            <span
+              className={`rounded-full px-1.5 text-[11px] tabular-nums ${
+                key === 'follow-up' && count > 0 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+              }`}
+            >
+              {count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className={`scroll-row -mx-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 ${view === 'all' ? 'flex' : 'hidden'}`}>
         {statuses.map((s) => (
           <button
             key={s}
@@ -525,133 +898,26 @@ export default function Leads() {
 
       <ErrorNote>{loadError || error}</ErrorNote>
 
-      {/* Phones: one card per lead. Tap to open the details in place. */}
-      {!wide && (
-      <ul className="space-y-3">
-        {filtered.map((lead) => {
-          const open = expanded === lead.id
-          return (
-            <li key={lead.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <button
-                type="button"
-                onClick={() => setExpanded(open ? null : lead.id)}
-                aria-expanded={open}
-                className="block w-full p-4 text-left active:bg-slate-50 dark:active:bg-slate-800/50"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium leading-snug text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                      {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ') || lead.email}
-                    </p>
-                  </div>
-                  <ScorePill score={lead.prospectScore} />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <Badge>{lead.status}</Badge>
-                  {lead.priority && <Badge>{lead.priority}</Badge>}
-                  <span className="text-xs text-slate-400">{lead.source}</span>
-                  <span className="ml-auto flex items-center gap-1 text-sm font-medium tabular-nums text-slate-700 dark:text-slate-300">
-                    {lead.value > 0 && money(lead.value)}
-                    <ChevronDown size={16} className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
-                  </span>
-                </div>
-              </button>
-              {open && <div className="border-t border-slate-100 dark:border-slate-800">{detailFor(lead)}</div>}
-            </li>
-          )
-        })}
-        {filtered.length === 0 && <li className="py-10 text-center text-sm text-slate-400">{emptyText}</li>}
-      </ul>
-      )}
-
-      {wide && (
-      <Card className="!p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400 dark:border-slate-800">
-                <th className="w-9 py-3 pl-4" />
-                <th className="px-3 py-3 font-medium">Business</th>
-                <th className="px-3 py-3 font-medium">Contact</th>
-                <th className="px-3 py-3 font-medium">Score</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="px-3 py-3 text-right font-medium">Value</th>
-                <th className="py-3 pl-3 pr-4 font-medium">Owner</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map((lead) => {
-                const open = expanded === lead.id
-                const addedByOther = lead.addedByName && lead.addedByName !== lead.owner
-                return (
-                  <Fragment key={lead.id}>
-                    <tr
-                      onClick={() => setExpanded(open ? null : lead.id)}
-                      className={`cursor-pointer align-top transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${open ? 'bg-slate-50/80 dark:bg-slate-800/40' : ''}`}
-                    >
-                      <td className="py-4 pl-4 text-slate-400">
-                        <ChevronRight size={15} className={`mt-0.5 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
-                      </td>
-                      <td className="min-w-[11rem] px-3 py-4">
-                        <p className="font-medium text-slate-900 dark:text-slate-100">{lead.company || lead.name}</p>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                          {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ')}
-                        </p>
-                      </td>
-                      <td className="max-w-[13rem] px-3 py-4 text-slate-600 dark:text-slate-400">
-                        <p className="truncate" title={lead.email}>
-                          {lead.email || <span className="text-slate-300 dark:text-slate-600">No email</span>}
-                        </p>
-                        <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400">{lead.phone}</p>
-                      </td>
-                      <td className="px-3 py-4">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <ScorePill score={lead.prospectScore} />
-                          {lead.priority && <span className="text-xs text-slate-500 dark:text-slate-400">{lead.priority} priority</span>}
-                        </div>
-                      </td>
-                      <td className="px-3 py-4">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <Badge>{lead.status}</Badge>
-                          <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">{lead.source}</span>
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-700 dark:text-slate-300">
-                        {lead.value > 0 ? money(lead.value) : dash}
-                      </td>
-                      <td className="py-4 pl-3 pr-4">
-                        <p className="whitespace-nowrap text-slate-700 dark:text-slate-300" title={lead.owner}>
-                          {lead.owner ? shortName(lead.owner) : <span className="text-slate-400">Unassigned</span>}
-                        </p>
-                        {addedByOther && (
-                          <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400" title={lead.addedByName}>
-                            Added by {shortName(lead.addedByName!)}
-                          </p>
-                        )}
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr>
-                        <td colSpan={7} className="p-0">
-                          {detailFor(lead)}
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    {emptyText}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {view === 'follow-up' ? (
+        <div className="space-y-6">
+          {followUpGroups.every((group) => group.rows.length === 0) && (
+            <p className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-400 dark:border-slate-700">
+              {loading ? 'Loading...' : 'No follow-ups waiting. Leads appear here once they are marked as emailed.'}
+            </p>
+          )}
+          {followUpGroups.filter((group) => group.rows.length > 0).map((group) => (
+            <section key={group.key} aria-labelledby={`fu-${group.key}`}>
+              <h2 id={`fu-${group.key}`} className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <span aria-hidden className={`h-2 w-2 self-center rounded-full ${group.tone}`} />
+                {group.title}
+                <span className="font-normal tabular-nums text-slate-400">{group.rows.length}</span>
+              </h2>
+              {list(group.rows, group.empty)}
+            </section>
+          ))}
         </div>
-      </Card>
+      ) : (
+        list(filtered, emptyText)
       )}
 
       {editing && (
