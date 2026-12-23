@@ -10,10 +10,12 @@ import {
   BarChart3,
   Shield,
   Clock,
+  Landmark,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useCrmMode } from '../lib/crmMode'
+import { useMe } from '../lib/team'
 import ClockWidget from './ClockWidget'
 import VertexMark from './VertexMark'
 
@@ -27,6 +29,7 @@ const links = [
   { to: '/notes', label: 'Notes', icon: StickyNote },
   { to: '/activity', label: 'Activity', icon: Activity },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/finance', label: 'Finance', icon: Landmark, adminOnly: true },
   { to: '/time', label: 'Time', icon: Clock, realOnly: true },
   { to: '/team', label: 'Team', icon: Shield, realOnly: true },
 ]
@@ -34,7 +37,9 @@ const links = [
 /** Always visible on desktop; slides over the page on phones and tablets. */
 export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { demo, base } = useCrmMode()
-  const visibleLinks = links.filter((link) => !(demo && 'realOnly' in link))
+  const { isAdmin } = useMe()
+  // Finance is for admins only; the database refuses everyone else as well.
+  const visibleLinks = links.filter((link) => !(demo && 'realOnly' in link) && !(!isAdmin && 'adminOnly' in link))
 
   useEffect(() => {
     if (!open) return

@@ -3,10 +3,11 @@ import { activity as sampleActivity } from '../data/activity'
 import { appointments as sampleAppointments } from '../data/appointments'
 import { invoices as sampleInvoices, payments as samplePayments } from '../data/billing'
 import { customers as sampleCustomers } from '../data/customers'
+import { financeEntries as sampleFinance } from '../data/finance'
 import { leads as sampleLeads } from '../data/leads'
 import { notes as sampleNotes } from '../data/notes'
 import { tasks as sampleTasks } from '../data/tasks'
-import type { ActivityItem, Appointment, Customer, Invoice, Lead, Note, Payment, Task } from '../data/types'
+import type { ActivityItem, Appointment, Customer, FinanceEntry, Invoice, Lead, Note, Payment, Task } from '../data/types'
 import { useCrmMode } from './crmMode'
 import { errorMessage } from './errors'
 import { isSupabaseConfigured, supabase } from './supabase'
@@ -168,6 +169,7 @@ export const useLeads = createCollection<Lead>({ table: 'leads', orderField: 'cr
 export const useCustomers = createCollection<Customer>({ table: 'customers', orderField: 'since', samples: sampleCustomers })
 export const useInvoices = createCollection<Invoice>({ table: 'invoices', orderField: 'issuedOn', samples: sampleInvoices })
 export const usePayments = createCollection<Payment>({ table: 'invoice_payments', orderField: 'paidOn', samples: samplePayments })
+export const useFinanceEntries = createCollection<FinanceEntry>({ table: 'finance_entries', orderField: 'entryDate', samples: sampleFinance })
 export const useAppointments = createCollection<Appointment>({
   table: 'appointments',
   orderField: 'date',

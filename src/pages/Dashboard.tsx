@@ -1,4 +1,4 @@
-import { Users, UserCheck, DollarSign, ListChecks } from 'lucide-react'
+import { CalendarCheck, Users, UserCheck, DollarSign, ListChecks } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
   useActivity,
@@ -11,6 +11,7 @@ import { collectedIn, useBilling } from '../lib/billing'
 import { Badge, Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
 import { useCrmMode, useCrmPath } from '../lib/crmMode'
 import { formatDate, formatDateTime, today, useMoney, useMoneyTotal } from '../lib/format'
+import { useMe } from '../lib/team'
 
 export default function Dashboard() {
   const leadsQuery = useLeads()
@@ -22,6 +23,8 @@ export default function Dashboard() {
   const money = useMoney()
   const moneyTotal = useMoneyTotal()
   const crmPath = useCrmPath()
+  // Money totals are for admins (they live on the Finance page).
+  const { isAdmin } = useMe()
 
   const queries = [leadsQuery, customersQuery, appointmentsQuery, tasksQuery, activityQuery]
   const error = queries.find((q) => q.error)?.error
@@ -54,6 +57,7 @@ export default function Dashboard() {
     .filter((a) => demo || a.date >= today())
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
     .slice(0, 4)
+  const upcomingCount = appointmentsQuery.data.filter((a) => demo || a.date >= today()).length
   const recentActivity = activityQuery.data
   // While loading or after a failure, a zero would read as a real number.
   const stat = (query: { loading: boolean; error: string | null }, value: string) =>
@@ -65,13 +69,23 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
         <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
-        <StatCard
-          label={revenueCard.label}
-          value={stat(revenueCard.query, revenueCard.value)}
-          icon={DollarSign}
-          accent="amber"
-          trend={revenueCard.query.loading || revenueCard.query.error ? undefined : revenueCard.trend}
-        />
+        {isAdmin ? (
+          <StatCard
+            label={revenueCard.label}
+            value={stat(revenueCard.query, revenueCard.value)}
+            icon={DollarSign}
+            accent="amber"
+            trend={revenueCard.query.loading || revenueCard.query.error ? undefined : revenueCard.trend}
+          />
+        ) : (
+          <StatCard
+            label="Upcoming Appointments"
+            value={stat(appointmentsQuery, String(upcomingCount))}
+            icon={CalendarCheck}
+            accent="amber"
+            trend={upcoming[0] ? `Next: ${formatDate(upcoming[0].date)}` : 'Nothing booked'}
+          />
+        )}
         <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 

@@ -20,6 +20,7 @@ const titles: Record<string, string> = {
   '/notes': 'Notes',
   '/activity': 'Activity',
   '/reports': 'Reports',
+  '/finance': 'Finance',
 }
 
 export default function Layout() {

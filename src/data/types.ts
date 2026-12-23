@@ -153,3 +153,18 @@ export interface ActivityItem {
   actor: string
   timestamp: string
 }
+
+/** An expense, or income that isn't an invoice payment (0012_finance.sql). Admins only. */
+export interface FinanceEntry {
+  id: string
+  kind: 'expense' | 'income'
+  entryDate: string
+  amount: number
+  currency: Currency
+  category: string
+  description?: string
+  method?: string
+  note?: string
+  recordedByName?: string
+  createdAt?: string
+}

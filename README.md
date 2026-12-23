@@ -45,7 +45,7 @@ The CRM runs on local mock data (the "Demo data" badge in its top bar confirms t
 
 1. **Create a project** at [supabase.com](https://supabase.com), or restore the existing one if it was paused.
 2. **Create the tables:** SQL Editor → New query, then paste and run these files one at a time, in order:
-   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`, `0007_lead_duplicates.sql`, `0008_two_step.sql`, `0009_lead_outreach.sql`, `0010_vertex_cloud.sql`, `0011_billing.sql`. All are safe to re-run.
+   `supabase/migrations/0001_crm.sql`, `0002_team_approval.sql`, `0003_employee_access.sql`, `0004_time_tracker.sql`, `0005_website_inquiries.sql`, `0006_lead_research.sql`, `0007_lead_duplicates.sql`, `0008_two_step.sql`, `0009_lead_outreach.sql`, `0010_vertex_cloud.sql`, `0011_billing.sql`, `0012_finance.sql`. All are safe to re-run.
 3. **Allow registration:** Authentication → Sign In / Providers → Email. Keep "Allow new users to sign up" **on**, and set **Minimum password length to 10** to match the sign-up form. New accounts see nothing until an admin approves them. Leave "Confirm email" off until step 6 is done.
 4. **Allow the reset links:** Authentication → URL Configuration. Set **Site URL** to `https://vertex-systems.online` and add these **Redirect URLs**: `https://vertex-systems.online/**` and `http://localhost:5173/**`. Supabase won't send people back to any other address.
 5. **Connect the site:** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then re-run the "Deploy to GitHub Pages" workflow. For local dev, put the same two values in `.env.local` and restart `npm run dev`.
@@ -84,6 +84,8 @@ Don't run `npm run seed` on the real CRM: it loads made-up customers.
 **Billing:** on the Customers page, **Billing** on a customer opens their invoices. Add an invoice each time you bill them (it starts at their monthly fee, due in 15 days), then **Record payment** whenever money arrives, including part payments. Payments can never add up to more than the invoice. The dashboard's **Collected This Month** is the money actually received this month, with what is still owed and overdue underneath. Only an admin can delete an invoice; a payment can be removed by whoever recorded it or an admin (`0011_billing.sql`).
 
 **Importing invoice PDFs:** on the Customers page, **Import invoices** (or drop PDFs on the page) reads the invoice number, dates, currency, total, line items and Bill To from each PDF, in the browser: nothing is uploaded. It matches the customer by email, then name, or offers to add them. One PDF opens a check before saving; several open a table, one row each, with anything that needs a fix (duplicate number, no customer, unreadable file) marked. Tick **Paid** on any that were already paid. An invoice number can only be used once, so the same PDF can't be imported twice (`src/lib/invoicePdf.ts`).
+
+**Finance (admins only):** money in (customer payments from Billing plus other income such as an opening balance or owner top-up), money out (expenses you add here), net profit and the all-time balance, for this month, last month, this year or all time, with a 12-month chart, expenses by category, what customers still owe, and a CSV export. Other currencies are converted at today's rates. Employees don't see the menu item, the page refuses them, and the database returns nothing to them (`0012_finance.sql`). The dashboard's money card is shown to admins only.
 
 **Vertex Cloud employees:** admins see who has used their employee key, on which PC, when they were last seen and how much AI they used today on the Team page. Press **Connect Garden** and paste the line into Garden, under Settings, Vertex Cloud employees. Garden can only send this list; it can't read the CRM. Keys are made and removed in Garden, not here.
 
@@ -170,6 +172,7 @@ supabase/
   migrations/0008_two_step.sql          optional two-step verification, enforced per account
   migrations/0010_vertex_cloud.sql      Vertex Cloud employee status, sent by Garden, admins only
   migrations/0011_billing.sql           Invoices and payments; the dashboard counts money collected
+  migrations/0012_finance.sql           Expenses and other income for the admin-only Finance page
 scripts/
   prospect-finder/   config.ts · places.ts (discover) · inspect.ts · score.ts · index.ts · score.check.ts
   seed.ts            optional: pushes the mock data into Supabase

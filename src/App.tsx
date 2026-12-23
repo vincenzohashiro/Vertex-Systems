@@ -38,6 +38,7 @@ const Tasks = lazy(() => import('./pages/Tasks'))
 const Notes = lazy(() => import('./pages/Notes'))
 const ActivityPage = lazy(() => import('./pages/ActivityPage'))
 const Reports = lazy(() => import('./pages/Reports'))
+const Finance = lazy(() => import('./pages/Finance'))
 const Team = lazy(() => import('./pages/Team'))
 const TimeTracker = lazy(() => import('./pages/TimeTracker'))
 
@@ -58,6 +59,7 @@ function crmPages(base: string, realCrm: boolean) {
     { path: '/notes', element: <Notes /> },
     { path: '/activity', element: <ActivityPage /> },
     { path: '/reports', element: <Reports /> },
+    { path: '/finance', element: <Finance /> },
     ...(realCrm
       ? [
           { path: '/time', element: <TimeTracker /> },
