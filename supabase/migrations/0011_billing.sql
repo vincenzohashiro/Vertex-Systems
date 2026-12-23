@@ -35,6 +35,8 @@ create table if not exists public.invoices (
 );
 
 create index if not exists invoices_customer on public.invoices (customer_id);
+-- An invoice number is used once, so the same PDF can't be imported twice.
+create unique index if not exists invoices_number_unique on public.invoices (lower(number));
 
 create table if not exists public.invoice_payments (
   id                text primary key default gen_random_uuid()::text,
@@ -52,10 +54,11 @@ create table if not exists public.invoice_payments (
 create index if not exists invoice_payments_invoice on public.invoice_payments (invoice_id);
 create index if not exists invoice_payments_paid_on on public.invoice_payments (paid_on);
 
--- 14000 -> "14,000", 6000.5 -> "6,000.5", for messages and the activity log.
+-- 14000 -> "14,000", 207.5 -> "207.50", for messages and the activity log.
 create or replace function public.billing_amount(value numeric)
 returns text language sql immutable set search_path = public
-as $$ select rtrim(rtrim(to_char(value, 'FM999,999,999,990.99'), '0'), '.') $$;
+as $$ select case when value = trunc(value) then to_char(value, 'FM999,999,999,990')
+                  else to_char(value, 'FM999,999,999,990.00') end $$;
 
 -- Who made it is filled in by the database, never by the browser.
 create or replace function public.billing_stamp()

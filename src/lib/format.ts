@@ -12,7 +12,12 @@ export const currencies: { value: Currency; label: string; symbol: string }[] = 
 
 const symbols = Object.fromEntries(currencies.map((c) => [c.value, c.symbol])) as Record<Currency, string>
 
-export const formatMoney = (value: number, currency: Currency) => `${symbols[currency]}${Number(value).toLocaleString()}`
+/** "$1,200", or "$207.50" when there are cents (never "$207.5"). */
+export const formatMoney = (value: number, currency: Currency) => {
+  const n = Number(value)
+  const cents = Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+  return `${symbols[currency]}${n.toLocaleString(undefined, cents)}`
+}
 
 /** Pesos in the real CRM; the public demo's sample companies are priced in dollars. */
 export function useDefaultCurrency(): Currency {

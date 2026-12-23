@@ -13,6 +13,8 @@ export function errorMessage(error: unknown): string {
   }
   if (/^Already a lead:/.test(message)) return message
   if (/row-level security/i.test(message)) return "You don't have permission to do that."
+  if (/invoices_number_unique/i.test(message)) return 'An invoice with that number is already in the CRM.'
+  if (/invoices_due_after_issue/i.test(message)) return 'The due date can’t be before the day the invoice was sent.'
   if (/time_entries_order/i.test(message)) return 'The end time must be after the start time.'
   if (/time_entries_one_running/i.test(message)) return 'That person already has a timer running.'
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password.'

@@ -1,10 +1,14 @@
-import { ReceiptText } from 'lucide-react'
-import { useState } from 'react'
+import { FileUp, ReceiptText } from 'lucide-react'
+import { useRef, useState, type DragEvent } from 'react'
 import BillingDialog from '../components/BillingDialog'
+import BulkImportDialog, { type ReadFile } from '../components/BulkImportDialog'
+import ImportInvoiceDialog from '../components/ImportInvoiceDialog'
 import RecordDialog, { type Field, type Values } from '../components/RecordDialog'
 import { AddButton, Badge, Card, EditButton, EmptyNote, ErrorNote, SearchInput } from '../components/ui'
 import type { Customer } from '../data/types'
 import { useBilling } from '../lib/billing'
+import { errorMessage } from '../lib/errors'
+import { readInvoicePdf, type ParsedInvoice } from '../lib/invoicePdf'
 import { useCustomers } from '../lib/crmCollections'
 import { currencies, formatDate, formatMoney, today, useConvert, useDefaultCurrency, useMoney, type Currency } from '../lib/format'
 import { useMe } from '../lib/team'
@@ -43,6 +47,64 @@ export default function Customers() {
   const billing = useBilling()
   const invoicesOf = (id: string) => billing.views.filter((i) => i.customerId === id)
   const billingCustomer = customers.find((c) => c.id === billingFor)
+
+  // Importing an invoice PDF: read in the browser, checked in a dialog, then saved.
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [imported, setImported] = useState<{ fileName: string; parsed: ParsedInvoice } | null>(null)
+  const [bulk, setBulk] = useState<ReadFile[] | null>(null)
+  const [reading, setReading] = useState('')
+  const [importError, setImportError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const isPdf = (file: File) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+  const openError = (file: File, err: unknown) =>
+    /password/i.test(errorMessage(err)) ? 'Password-protected PDF' : `Couldn't open ${file.name}. It may be damaged or not a real PDF.`
+  // One PDF opens the single-invoice check; several open the bulk table.
+  const importFiles = async (list: FileList | File[] | null | undefined) => {
+    const files = [...(list ?? [])]
+    if (!files.length) return
+    setImportError('')
+    const pdfs = files.filter(isPdf)
+    if (!pdfs.length) return setImportError(`${files.length === 1 ? `${files[0].name} isn't a PDF` : 'None of those are PDFs'}. Import invoice PDFs.`)
+    if (pdfs.length > 50) return setImportError('Import at most 50 invoices at a time.')
+    const tooBig = pdfs.find((f) => f.size > 10 * 1024 * 1024)
+    if (pdfs.length === 1) {
+      const file = pdfs[0]
+      if (tooBig) return setImportError(`${file.name} is over 10 MB, which is too big for an invoice.`)
+      setReading('Reading…')
+      try {
+        setImported({ fileName: file.name, parsed: await readInvoicePdf(file) })
+      } catch (err) {
+        setImportError(openError(file, err))
+      } finally {
+        setReading('')
+      }
+      return
+    }
+    const read: ReadFile[] = []
+    for (const [i, file] of pdfs.entries()) {
+      setReading(`Reading ${i + 1} of ${pdfs.length}…`)
+      if (file.size > 10 * 1024 * 1024) {
+        read.push({ fileName: file.name, failed: 'Over 10 MB, too big for an invoice' })
+        continue
+      }
+      try {
+        read.push({ fileName: file.name, parsed: await readInvoicePdf(file) })
+      } catch (err) {
+        read.push({ fileName: file.name, failed: /password/i.test(errorMessage(err)) ? 'Password-protected PDF' : 'Couldn’t open this PDF' })
+      }
+    }
+    setReading('')
+    const skippedFiles = files.length - pdfs.length
+    if (skippedFiles) setImportError(`${skippedFiles} ${skippedFiles === 1 ? 'file wasn’t a PDF and was' : 'files weren’t PDFs and were'} left out.`)
+    setBulk(read)
+  }
+  const canImport = !billing.notSetUp
+  const onDrop = (e: DragEvent) => {
+    if (!canImport || !e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    setDragging(false)
+    void importFiles(e.dataTransfer.files)
+  }
   const current = editing === 'new' ? null : editing
 
   const q = query.trim().toLowerCase()
@@ -66,11 +128,55 @@ export default function Customers() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div
+      className="relative space-y-4"
+      onDragOver={(e) => {
+        if (!canImport || !e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={onDrop}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-blue-400 bg-blue-50/80 text-sm font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+          Drop invoice PDFs to import them
+        </div>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput label="Search customers" value={query} onChange={setQuery} />
-        <AddButton onClick={() => setEditing('new')}>Add customer</AddButton>
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          {canImport && (
+            <>
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={!!reading}
+                title="Import one or more invoice PDFs. You can also drop them on this page."
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <FileUp size={15} />
+                {reading || 'Import invoices'}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/pdf,.pdf"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void importFiles(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </>
+          )}
+          <AddButton onClick={() => setEditing('new')}>Add customer</AddButton>
+        </div>
       </div>
+      <ErrorNote>{importError}</ErrorNote>
       <ErrorNote>{error ?? billing.error}</ErrorNote>
       {billing.notSetUp && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
@@ -138,6 +244,37 @@ export default function Customers() {
           </Card>
         ))}
       </div>
+
+      {imported && (
+        <ImportInvoiceDialog
+          fileName={imported.fileName}
+          parsed={imported.parsed}
+          customers={customers}
+          invoices={billing.views}
+          defaultCurrency={defaultCurrency}
+          addCustomer={add}
+          addInvoice={billing.invoices.add}
+          addPayment={billing.payments.add}
+          onDone={(customerId) => {
+            setImported(null)
+            setBillingFor(customerId)
+          }}
+          onClose={() => setImported(null)}
+        />
+      )}
+
+      {bulk && (
+        <BulkImportDialog
+          files={bulk}
+          customers={customers}
+          invoices={billing.views}
+          defaultCurrency={defaultCurrency}
+          addCustomer={add}
+          addInvoice={billing.invoices.add}
+          addPayment={billing.payments.add}
+          onClose={() => setBulk(null)}
+        />
+      )}
 
       {billingCustomer && (
         <BillingDialog

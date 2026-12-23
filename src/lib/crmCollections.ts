@@ -125,7 +125,7 @@ function createCollection<T extends { id: string }>({ table, orderField, ascendi
     // has to be treated as a failure too.
     const add = async (data: Omit<T, 'id'>) => {
       if (!client) {
-        setMemory([{ ...data, id: crypto.randomUUID() } as unknown as T, ...memory])
+        setMemory([{ id: crypto.randomUUID(), ...data } as unknown as T, ...memory])
         return
       }
       const { error: saveError } = await client.from(table).insert(toRow(data as Record<string, unknown>))

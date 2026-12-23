@@ -11,7 +11,7 @@ export interface InvoiceView extends Invoice {
   payments: Payment[]
 }
 
-export const paymentMethods = ['Bank transfer', 'GCash', 'Maya', 'Cash', 'Card', 'PayPal', 'Cheque', 'Other']
+export const paymentMethods = ['Bank transfer', 'Wise', 'GCash', 'Maya', 'Cash', 'Card', 'PayPal', 'Cheque', 'Other']
 
 /** Days a new invoice gives the customer to pay. */
 export const DAYS_TO_PAY = 15
