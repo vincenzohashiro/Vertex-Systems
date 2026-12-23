@@ -81,6 +81,34 @@ export interface Customer {
   leadId?: string
 }
 
+/** What a customer was asked to pay (0011_billing.sql). */
+export interface Invoice {
+  id: string
+  customerId: string
+  /** Filled in by the database, e.g. INV-0007. */
+  number?: string
+  amount: number
+  currency: Currency
+  issuedOn: string
+  dueOn: string
+  note?: string
+  createdByName?: string
+  createdAt?: string
+}
+
+/** Money received against one invoice, in the invoice's currency. */
+export interface Payment {
+  id: string
+  invoiceId: string
+  amount: number
+  paidOn: string
+  method?: string
+  note?: string
+  recordedBy?: string
+  recordedByName?: string
+  createdAt?: string
+}
+
 export type AppointmentType = 'Call' | 'Demo' | 'Meeting' | 'Follow-up'
 
 export interface Appointment {

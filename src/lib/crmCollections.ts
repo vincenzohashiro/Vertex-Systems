@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { activity as sampleActivity } from '../data/activity'
 import { appointments as sampleAppointments } from '../data/appointments'
+import { invoices as sampleInvoices, payments as samplePayments } from '../data/billing'
 import { customers as sampleCustomers } from '../data/customers'
 import { leads as sampleLeads } from '../data/leads'
 import { notes as sampleNotes } from '../data/notes'
 import { tasks as sampleTasks } from '../data/tasks'
-import type { ActivityItem, Appointment, Customer, Lead, Note, Task } from '../data/types'
+import type { ActivityItem, Appointment, Customer, Invoice, Lead, Note, Payment, Task } from '../data/types'
 import { useCrmMode } from './crmMode'
 import { errorMessage } from './errors'
 import { isSupabaseConfigured, supabase } from './supabase'
@@ -165,6 +166,8 @@ function createCollection<T extends { id: string }>({ table, orderField, ascendi
 
 export const useLeads = createCollection<Lead>({ table: 'leads', orderField: 'createdAt', samples: sampleLeads })
 export const useCustomers = createCollection<Customer>({ table: 'customers', orderField: 'since', samples: sampleCustomers })
+export const useInvoices = createCollection<Invoice>({ table: 'invoices', orderField: 'issuedOn', samples: sampleInvoices })
+export const usePayments = createCollection<Payment>({ table: 'invoice_payments', orderField: 'paidOn', samples: samplePayments })
 export const useAppointments = createCollection<Appointment>({
   table: 'appointments',
   orderField: 'date',

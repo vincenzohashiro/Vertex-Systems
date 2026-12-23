@@ -7,6 +7,7 @@ import {
   useLeads,
   useTasks,
 } from '../lib/crmCollections'
+import { collectedIn, useBilling } from '../lib/billing'
 import { Badge, Card, EmptyNote, ErrorNote, StatCard } from '../components/ui'
 import { useCrmMode, useCrmPath } from '../lib/crmMode'
 import { formatDate, formatDateTime, today, useMoney, useMoneyTotal } from '../lib/format'
@@ -32,6 +33,21 @@ export default function Dashboard() {
   const customers = customersQuery.data.filter((c) => c.health !== 'Churned')
   const newCustomers = customers.filter((c) => c.since.startsWith(today().slice(0, 7))).length
   const mrr = moneyTotal(customers.map((c) => ({ amount: c.mrr, currency: c.currency })))
+  // Revenue is what customers actually paid this month, not what they were billed:
+  // they pay late and in parts. Before invoices are set up, fall back to the fees.
+  const billing = useBilling()
+  const collected = moneyTotal(collectedIn(today().slice(0, 7), billing.invoices.data, billing.payments.data))
+  const unpaid = billing.views.filter((i) => i.balance > 0)
+  const overdue = unpaid.filter((i) => i.status === 'Overdue').length
+  const owed = moneyTotal(unpaid.map((i) => ({ amount: i.balance, currency: i.currency })))
+  const revenueCard = billing.notSetUp
+    ? { label: 'Monthly Fees', query: customersQuery, value: mrr.value, trend: 'Expected, not yet paid. Set up invoices to track payments.' }
+    : {
+        label: 'Collected This Month',
+        query: { loading: billing.loading, error: billing.error },
+        value: collected.value,
+        trend: unpaid.length === 0 ? 'Nothing owed' : `${owed.value} still owed${overdue ? ` · ${overdue} overdue` : ''}`,
+      }
   const openTasks = tasks.filter((t) => !t.done).length
   // The demo's sample dates are fixed, so there everything counts as upcoming.
   const upcoming = appointmentsQuery.data
@@ -49,7 +65,13 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Open Leads" value={stat(leadsQuery, String(openLeads.length))} icon={Users} accent="blue" trend={`${money(pipelineValue)} pipeline`} />
         <StatCard label="Active Customers" value={stat(customersQuery, String(customers.length))} icon={UserCheck} accent="emerald" trend={`${newCustomers} new this month`} />
-        <StatCard label="Monthly Revenue" value={stat(customersQuery, mrr.value)} icon={DollarSign} accent="amber" trend={customersQuery.loading || customersQuery.error ? undefined : mrr.detail} />
+        <StatCard
+          label={revenueCard.label}
+          value={stat(revenueCard.query, revenueCard.value)}
+          icon={DollarSign}
+          accent="amber"
+          trend={revenueCard.query.loading || revenueCard.query.error ? undefined : revenueCard.trend}
+        />
         <StatCard label="Open Tasks" value={stat(tasksQuery, String(openTasks))} icon={ListChecks} accent="rose" trend={`${tasks.length - openTasks} completed`} />
       </div>
 
