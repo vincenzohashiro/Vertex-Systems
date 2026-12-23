@@ -83,12 +83,37 @@ interface LeadDetailProps {
   onConvert: () => Promise<void>
 }
 
+/** Phone numbers as typed or imported: "'+63 46 686 3672; +63 917 712 5234" (a
+ * spreadsheet's leading apostrophe, several numbers). Shows the first number
+ * and how many more; all of them on hover and in the lead's details. */
+function phoneNumbers(phone?: string) {
+  return (phone ?? '')
+    .split(/\s*[;,/|]\s*|\s{2,}|\n/)
+    .map((p) => p.replace(/^['"\s]+|['"\s]+$/g, ''))
+    .filter(Boolean)
+}
+
+function PhoneLine({ phone }: { phone?: string }) {
+  const numbers = phoneNumbers(phone)
+  if (!numbers.length) return null
+  return (
+    <p className="mt-0.5 flex w-[13rem] items-center gap-1.5 text-xs text-slate-400" title={numbers.join('\n')}>
+      <span className="truncate">{numbers[0]}</span>
+      {numbers.length > 1 && (
+        <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+          +{numbers.length - 1}
+        </span>
+      )}
+    </p>
+  )
+}
+
 /** "Seen by" as initials, full names on hover and for screen readers. */
 function SeenBy({ views, max = 4 }: { views: LeadView[]; max?: number }) {
   if (views.length === 0) return null
   const names = views.map((v) => shortName(v.memberName))
   return (
-    <span className="inline-flex items-center gap-1" title={`Seen by ${names.join(', ')}`}>
+    <span className="relative inline-flex items-center gap-1" title={`Seen by ${names.join(', ')}`}>
       <span className="sr-only">Seen by {names.join(', ')}</span>
       <span aria-hidden className="flex -space-x-1.5">
         {views.slice(0, max).map((v) => (
@@ -380,7 +405,17 @@ function LeadDetail({ lead, team, isCustomer, outreach, onPatch, onEdit, onConve
             </div>
             <div className="flex gap-2">
               <dt className="w-16 shrink-0 text-slate-400">Phone</dt>
-              <dd>{lead.phone ? <a href={`tel:${lead.phone}`} className="hover:underline">{lead.phone}</a> : <span className="text-slate-400">None listed</span>}</dd>
+              <dd>
+                {phoneNumbers(lead.phone).length ? (
+                  phoneNumbers(lead.phone).map((n) => (
+                    <a key={n} href={`tel:${n.replace(/[^\d+]/g, '')}`} className="block hover:underline">
+                      {n}
+                    </a>
+                  ))
+                ) : (
+                  <span className="text-slate-400">None listed</span>
+                )}
+              </dd>
             </div>
           </dl>
         </div>
@@ -487,7 +522,8 @@ export default function Leads() {
   // All leads, the ones nobody has emailed yet, or the follow-up queue.
   const [view, setView] = useState<View>('all')
   // Cards on phones, a table from tablet width up (Tailwind's md).
-  const wide = useMediaQuery('(min-width: 768px)')
+  // The table needs about 900px beside the sidebar; narrower screens get the cards.
+  const wide = useMediaQuery('(min-width: 1200px)')
 
   useEffect(() => setLeads(data), [data])
 
@@ -703,11 +739,13 @@ export default function Leads() {
                           {[lead.name !== lead.company ? lead.name : '', lead.city].filter(Boolean).join(' · ')}
                         </p>
                       </td>
-                      <td className="max-w-[13rem] px-3 py-4 text-slate-600 dark:text-slate-400">
-                        <p className="truncate" title={lead.email}>
+                      <td className="px-3 py-4 text-slate-600 dark:text-slate-400">
+                        {/* Fixed width with truncation: long emails or several phone numbers
+                            must never push the other columns off the card. */}
+                        <p className="w-[13rem] truncate" title={lead.email}>
                           {lead.email || <span className="text-slate-300 dark:text-slate-600">No email</span>}
                         </p>
-                        <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400">{lead.phone}</p>
+                        <PhoneLine phone={lead.phone} />
                       </td>
                       <td className="px-3 py-4">
                         <div className="flex flex-col items-start gap-1.5">
@@ -731,11 +769,11 @@ export default function Leads() {
                         </div>
                       </td>
                       <td className="py-4 pl-3 pr-4">
-                        <p className="whitespace-nowrap text-slate-700 dark:text-slate-300" title={lead.owner}>
+                        <p className="max-w-[9rem] truncate text-slate-700 dark:text-slate-300" title={lead.owner}>
                           {lead.owner ? shortName(lead.owner) : <span className="text-slate-400">Unassigned</span>}
                         </p>
                         {addedByOther && (
-                          <p className="mt-0.5 whitespace-nowrap text-xs text-slate-400" title={lead.addedByName}>
+                          <p className="mt-0.5 max-w-[9rem] truncate text-xs text-slate-400" title={lead.addedByName}>
                             Added by {shortName(lead.addedByName!)}
                           </p>
                         )}
