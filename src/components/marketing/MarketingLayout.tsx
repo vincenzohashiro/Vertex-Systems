@@ -8,8 +8,9 @@ import { useReveal } from './useReveal'
 export default function MarketingLayout() {
   const { pathname, state } = useLocation()
   const { theme, toggle } = useSiteTheme()
-  const main = useRef<HTMLElement>(null)
-  useReveal(main)
+  // Watch the whole site, not just <main>, so the footer's entrances play too.
+  const site = useRef<HTMLDivElement>(null)
+  useReveal(site)
 
   // HashRouter keeps the old scroll position between pages; start each page
   // at the top unless the link asked for a Home section (Home handles that).
@@ -18,7 +19,7 @@ export default function MarketingLayout() {
   }, [pathname, state])
 
   return (
-    <div className="site min-h-screen" data-theme={theme}>
+    <div ref={site} className="site min-h-screen" data-theme={theme}>
       <a
         href="#main"
         onClick={(e) => {
@@ -30,7 +31,7 @@ export default function MarketingLayout() {
         Skip to content
       </a>
       <MarketingNav theme={theme} onToggleTheme={toggle} />
-      <main ref={main} id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className="outline-none">
         <div key={pathname} className="page-enter">
           <Outlet />
         </div>

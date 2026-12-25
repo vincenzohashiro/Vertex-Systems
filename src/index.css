@@ -947,3 +947,180 @@ select {
     display: none;
   }
 }
+
+/* ---- Footer business card (components/marketing/reel/BusinessCard). The card leans
+   towards a mouse (set from script on .bcard-tilt), turns over on click, and plays
+   one sheen across the front when it first scrolls in. */
+.bcard-size {
+  container-type: inline-size;
+}
+
+.bcard-stage {
+  perspective: 1400px;
+}
+
+.bcard-tilt {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.bcard-flip {
+  position: relative;
+  aspect-ratio: 1.75;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.7s var(--ease-in-out-strong);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bcard-flip[data-flipped] {
+  transform: rotateY(180deg);
+}
+
+.bcard-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2.6cqw;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 30px 60px -20px rgb(0 0 0 / 0.65),
+    0 12px 24px -12px rgb(0 0 0 / 0.5);
+}
+
+.bcard-front {
+  background: linear-gradient(160deg, #ffffff 0%, #f3f6fb 100%);
+}
+
+.bcard-back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(120% 90% at 85% 10%, rgb(47 107 255 / 0.22), transparent 60%),
+    linear-gradient(160deg, #0d1f3d 0%, #071226 100%);
+  box-shadow:
+    0 0 0 1px rgb(124 179 255 / 0.14) inset,
+    0 30px 60px -20px rgb(0 0 0 / 0.65),
+    0 12px 24px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Light catching the card where the pointer is. --gx/--gy/--glare come from script. */
+.bcard-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: var(--glare, 0);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.35), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+
+.bcard-back .bcard-glare {
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(124 179 255 / 0.28), transparent 55%);
+  mix-blend-mode: screen;
+}
+
+.bcard-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.85) 50%, transparent);
+  mix-blend-mode: overlay;
+  transform: translateX(-120%) skewX(-12deg);
+}
+
+[data-seen] .bcard-sheen {
+  transform: translateX(330%) skewX(-12deg);
+  transition: transform 1.3s var(--ease-in-out-strong) 0.6s;
+}
+
+/* Entrance: rises and settles from a slight lean. */
+.bcard-enter .bcard-stage {
+  opacity: 0;
+  transform: translateY(24px) rotateX(14deg);
+  transition:
+    opacity 0.8s var(--ease-settle),
+    transform 1s var(--ease-settle);
+}
+
+.bcard-enter[data-seen] .bcard-stage {
+  opacity: 1;
+  transform: none;
+}
+
+.bcard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6cqw;
+  border-radius: 0.6cqw;
+  transition: color 0.15s ease;
+}
+
+.bcard-ico {
+  width: 2.8cqw;
+  height: 2.8cqw;
+  flex-shrink: 0;
+  color: #1d4ed8;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bcard-link:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+    text-underline-offset: 0.5cqw;
+  }
+}
+
+.bcard-btn {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--ease-out-strong);
+}
+
+.bcard-btn:active {
+  transform: scale(0.97);
+}
+
+.bcard-btn-icon {
+  transition: rotate 0.5s var(--ease-in-out-strong);
+}
+
+.bcard-btn-icon[data-turned] {
+  rotate: 180deg;
+}
+
+/* Less motion: no lean, no sheen, no rise; the flip becomes a crossfade. */
+@media (prefers-reduced-motion: reduce) {
+  .bcard-flip,
+  .bcard-flip[data-flipped],
+  .bcard-back {
+    transform: none;
+  }
+
+  .bcard-face {
+    transition: opacity 0.25s ease;
+  }
+
+  .bcard-back,
+  .bcard-flip[data-flipped] .bcard-front {
+    opacity: 0;
+  }
+
+  .bcard-flip[data-flipped] .bcard-back {
+    opacity: 1;
+  }
+
+  .bcard-sheen {
+    display: none;
+  }
+
+  .bcard-enter .bcard-stage {
+    transform: none;
+  }
+
+  .bcard-btn-icon {
+    transition: none;
+  }
+}

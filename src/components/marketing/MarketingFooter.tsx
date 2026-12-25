@@ -3,6 +3,7 @@ import { contact, divisions } from '../../data/divisions'
 import { brand, inquiryPath, powerBank, systemDemos } from '../../data/marketing'
 import { useAuth } from '../../lib/AuthContext'
 import VertexMark from '../VertexMark'
+import BusinessCard from './reel/BusinessCard'
 import { Container } from './site'
 
 const linkClass = 'text-sm text-slate-400 transition-colors hover:text-white'
@@ -14,6 +15,10 @@ export default function MarketingFooter() {
   return (
     <footer className="on-ink bg-band text-slate-300">
       <Container className="py-16">
+        <div className="mb-16 border-b border-white/10 pb-16 sm:pb-20">
+          <BusinessCard />
+        </div>
+
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-12 md:gap-10">
           <div className="col-span-2 md:col-span-4">
             <Link to="/" className="inline-flex items-center gap-3" aria-label="Vertex Systems, home">
