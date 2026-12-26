@@ -6,7 +6,7 @@ import { convertLead, useBackendConfigured, useCustomers, useLeads } from '../li
 import { useCrmPath } from '../lib/crmMode'
 import { errorMessage } from '../lib/errors'
 import { today, useMoney } from '../lib/format'
-import { shortName, useMe, useTeamNames } from '../lib/team'
+import { shortName, useMe, useTeamMembers } from '../lib/team'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { ago, FOLLOW_UP_STAGES, initials, outreachState, useLeadOutreach, type LeadEmail, type LeadView } from '../lib/outreach'
 import type { Lead, LeadPriority, LeadStatus } from '../data/types'
@@ -66,6 +66,8 @@ interface OutreachProps {
   available: boolean
   emails: LeadEmail[]
   views: LeadView[]
+  /** The signed-in member, shown as "You" in the seen-by list. */
+  meId: string
   /** The latest email can be taken back by whoever marked it, or an admin. */
   canUndo: boolean
   onEmailed: () => Promise<void>
@@ -259,9 +261,26 @@ function OutreachPanel({ lead, outreach }: { lead: Lead; outreach: OutreachProps
         </ol>
       )}
       {outreach.views.length > 0 && (
-        <p className="text-xs text-slate-400">
-          Seen by {outreach.views.map((v) => shortName(v.memberName)).join(', ')}
-        </p>
+        <div className="text-xs">
+          <p className="text-slate-400">
+            Seen by {outreach.views.length} {outreach.views.length === 1 ? 'person' : 'people'}
+          </p>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {outreach.views.map((v) => (
+              <li
+                key={v.memberId}
+                title={`Last looked ${new Date(v.lastSeen).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-0.5 pr-2.5 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-slate-200 text-[9px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {initials(v.memberName)}
+                </span>
+                <span className="font-medium text-slate-700 dark:text-slate-200">{v.memberId === outreach.meId ? 'You' : shortName(v.memberName)}</span>
+                <span className="text-slate-400">{ago(v.lastSeen)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
@@ -517,7 +536,9 @@ const NOBODY = '__nobody__'
 export default function Leads() {
   const { data, loading, error: loadError, refresh, update, remove } = useLeads()
   const customers = useCustomers()
-  const team = useTeamNames()
+  const members = useTeamMembers()
+  const team = useMemo(() => members.map((m) => m.name), [members])
+  const memberNames = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members])
   const me = useMe()
   const { isAdmin } = me
   const money = useMoney()
@@ -589,7 +610,7 @@ export default function Leads() {
     })
   }
 
-  const outreach = useLeadOutreach(me, refresh, patchLead)
+  const outreach = useLeadOutreach(me, refresh, patchLead, memberNames)
 
   const toggle = (lead: Lead) => {
     const opening = expanded !== lead.id
@@ -634,6 +655,7 @@ export default function Leads() {
         available: outreach.available,
         emails: outreach.emailsFor(lead.id),
         views: outreach.viewsFor(lead.id),
+        meId: me.id,
         canUndo: isAdmin || outreach.emailsFor(lead.id)[0]?.sentBy === me.id,
         onEmailed: () => outreach.markEmailed(lead),
         onUndo: () => outreach.undoEmail(lead),

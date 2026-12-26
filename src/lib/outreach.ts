@@ -86,7 +86,13 @@ const call = async (fn: string, args: Record<string, unknown>) => {
  * The outreach log and who has seen each lead, plus the actions. Each action
  * saves, then reloads; onLeadsChanged reloads the leads, whose counts change.
  */
-export function useLeadOutreach(me: { id: string; name: string }, onLeadsChanged: () => Promise<unknown> | void, patchDemoLead: (id: string, patch: Partial<Lead>) => void) {
+export function useLeadOutreach(
+  me: { id: string; name: string },
+  onLeadsChanged: () => Promise<unknown> | void,
+  patchDemoLead: (id: string, patch: Partial<Lead>) => void,
+  /** Teammates' current names by id. */
+  names?: Map<string, string>,
+) {
   const { demo } = useCrmMode()
   const client = demo ? null : supabase
   const [emails, setEmails] = useState<LeadEmail[]>(demo ? demoEmails : [])
@@ -115,17 +121,35 @@ export function useLeadOutreach(me: { id: string; name: string }, onLeadsChanged
     setViews(v.data.map((r) => ({ leadId: r.lead_id, memberId: r.member_id, memberName: r.member_name, lastSeen: r.last_seen })))
   }, [client])
 
+  // Who has seen what changes as teammates work: pick it up every minute and
+  // whenever someone comes back to the tab, without reloading the page.
   useEffect(() => {
     void refresh()
-  }, [refresh])
+    if (!client) return
+    const again = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const timer = window.setInterval(again, 60_000)
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('focus', again)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', again)
+      window.removeEventListener('focus', again)
+    }
+  }, [refresh, client])
 
   const byLead = useMemo(() => {
     const emailMap = new Map<string, LeadEmail[]>()
     for (const e of emails) emailMap.set(e.leadId, [...(emailMap.get(e.leadId) ?? []), e])
     const viewMap = new Map<string, LeadView[]>()
-    for (const v of views) viewMap.set(v.leadId, [...(viewMap.get(v.leadId) ?? []), v])
+    // Most recent first, under each teammate's current name (the stored one is from when they looked).
+    for (const v of [...views].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))) {
+      const named = { ...v, memberName: names?.get(v.memberId) || v.memberName }
+      viewMap.set(v.leadId, [...(viewMap.get(v.leadId) ?? []), named])
+    }
     return { emails: emailMap, views: viewMap }
-  }, [emails, views])
+  }, [emails, views, names])
 
   const markSeen = useCallback(
     async (leadId: string) => {
@@ -137,11 +161,13 @@ export function useLeadOutreach(me: { id: string; name: string }, onLeadsChanged
         return
       }
       if (!available) return
-      // Already counted: no need to write again on every click.
-      if (views.some((v) => v.leadId === leadId && v.memberId === me.id)) return
+      // Counted in the last hour: no need to write again on every click.
+      const mine = views.find((v) => v.leadId === leadId && v.memberId === me.id)
+      if (mine && Date.now() - new Date(mine.lastSeen).getTime() < 60 * 60 * 1000) return
       try {
         await call('mark_lead_seen', { lead: leadId })
-        setViews((current) => [...current, { leadId, memberId: me.id, memberName: me.name, lastSeen: new Date().toISOString() }])
+        const seen = { leadId, memberId: me.id, memberName: me.name, lastSeen: new Date().toISOString() }
+        setViews((current) => [...current.filter((v) => !(v.leadId === leadId && v.memberId === me.id)), seen])
       } catch {
         // Not worth bothering anyone about.
       }
