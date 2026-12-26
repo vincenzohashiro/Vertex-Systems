@@ -93,6 +93,22 @@ function phoneNumbers(phone?: string) {
     .filter(Boolean)
 }
 
+/** When a lead was added: "Dec 27, 2026" plus "Today", "3 days ago" and so on, by the viewer's own days. */
+function addedWhen(createdAt?: string) {
+  const date = createdAt ? new Date(createdAt) : null
+  if (!date || Number.isNaN(date.getTime())) return null
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((day(new Date()) - day(date)) / 86_400_000)
+  const ago =
+    days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? `${days} days ago` : days < 60 ? `${Math.floor(days / 7)} week${days < 14 ? '' : 's'} ago` : ''
+  return {
+    date: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
+    short: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    ago,
+    full: date.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+  }
+}
+
 function PhoneLine({ phone }: { phone?: string }) {
   const numbers = phoneNumbers(phone)
   if (!numbers.length) return null
@@ -288,11 +304,12 @@ function LeadDetail({ lead, team, isCustomer, outreach, onPatch, onEdit, onConve
           </div>
         )}
 
-        {(lead.addedByName || lead.niche || lead.businessNeeds || lead.recommendedServices || lead.researchSources || lead.researchNotes) && (
+        {(lead.createdAt || lead.addedByName || lead.niche || lead.businessNeeds || lead.recommendedServices || lead.researchSources || lead.researchNotes) && (
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Research</h3>
             <dl className="space-y-1.5 text-slate-600 dark:text-slate-300">
               {[
+                ['Added on', addedWhen(lead.createdAt)?.full],
                 ['Added by', lead.addedByName],
                 ['Industry', lead.niche],
                 ['Possible needs', lead.businessNeeds?.join(', ')],
@@ -523,7 +540,7 @@ export default function Leads() {
   const [view, setView] = useState<View>('all')
   // Cards on phones, a table from tablet width up (Tailwind's md).
   // The table needs about 900px beside the sidebar; narrower screens get the cards.
-  const wide = useMediaQuery('(min-width: 1200px)')
+  const wide = useMediaQuery('(min-width: 1280px)')
 
   useEffect(() => setLeads(data), [data])
 
@@ -687,6 +704,11 @@ export default function Leads() {
                   <Badge>{lead.status}</Badge>
                   {lead.priority && <Badge>{lead.priority}</Badge>}
                   <span className="text-xs text-slate-400">{lead.source}</span>
+                  {lead.createdAt && (
+                    <time dateTime={lead.createdAt} title={addedWhen(lead.createdAt)?.full} className="ml-auto whitespace-nowrap text-xs text-slate-400">
+                      Added {addedWhen(lead.createdAt)?.short}
+                    </time>
+                  )}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <OutreachLine lead={lead} />
@@ -717,13 +739,15 @@ export default function Leads() {
                 <th className="px-3 py-3 font-medium">Score</th>
                 <th className="px-3 py-3 font-medium">Status</th>
                 <th className="px-3 py-3 font-medium">Outreach</th>
-                <th className="py-3 pl-3 pr-4 font-medium">Owner</th>
+                <th className="px-3 py-3 font-medium">Owner</th>
+                <th className="py-3 pl-3 pr-4 font-medium">Added</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {rows.map((lead) => {
                 const open = expanded === lead.id
                 const addedByOther = lead.addedByName && lead.addedByName !== lead.owner
+                const added = addedWhen(lead.createdAt)
                 return (
                   <Fragment key={lead.id}>
                     <tr
@@ -768,7 +792,7 @@ export default function Leads() {
                           <SeenBy views={outreach.viewsFor(lead.id)} />
                         </div>
                       </td>
-                      <td className="py-4 pl-3 pr-4">
+                      <td className="px-3 py-4">
                         <p className="max-w-[9rem] truncate text-slate-700 dark:text-slate-300" title={lead.owner}>
                           {lead.owner ? shortName(lead.owner) : <span className="text-slate-400">Unassigned</span>}
                         </p>
@@ -778,10 +802,18 @@ export default function Leads() {
                           </p>
                         )}
                       </td>
+                      <td className="py-4 pl-3 pr-4">
+                        {added && (
+                          <time dateTime={lead.createdAt} title={added.full} className="block whitespace-nowrap">
+                            <span className="text-slate-700 dark:text-slate-300">{added.date}</span>
+                            {added.ago && <span className="mt-0.5 block text-xs text-slate-400">{added.ago}</span>}
+                          </time>
+                        )}
+                      </td>
                     </tr>
                     {open && (
                       <tr>
-                        <td colSpan={7} className="p-0">
+                        <td colSpan={8} className="p-0">
                           {detailFor(lead)}
                         </td>
                       </tr>
@@ -791,7 +823,7 @@ export default function Leads() {
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                  <td colSpan={8} className="py-10 text-center text-slate-400">
                     {empty}
                   </td>
                 </tr>
